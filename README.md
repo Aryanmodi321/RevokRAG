@@ -1,4 +1,3 @@
-<img width="1930" height="1150" alt="image" src="https://github.com/user-attachments/assets/88e4406d-09a2-4700-aa79-af6ceaa0d3d6" /># RevokRAG
 A security conformance testing workbench for RAG pipelines. Tests permission revocation, stale ACLs, cache replay and authorization failures using controlled attacks, reference implementations and evidence-backed results.
 # RevokRAG
 
