@@ -2,4 +2,4 @@ from sqlalchemy.orm import DeclarativeBase
 
 
 class Base(DeclarativeBase):
-    """Declarative base for all ORM models (none defined yet)."""
+    """Declarative base for all ORM models."""
