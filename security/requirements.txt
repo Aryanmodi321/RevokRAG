@@ -1,0 +1,4 @@
+pydantic>=2.7
+qdrant-client>=1.12
+fastembed>=0.4   # optional at runtime: falls back to the hashing embedder
+pytest>=8
