@@ -1,0 +1,278 @@
+"""HTTP acceptance checks using real PostgreSQL and disposable schemas."""
+
+from __future__ import annotations
+
+import json
+import os
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+from qdrant_client import QdrantClient
+from sqlalchemy import create_engine, select, text
+from sqlalchemy.engine import make_url
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.api.v1.dependencies import ApiServices, get_api_services, get_vector_store
+from app.cache import InProcessCaches
+from app.core.faults import FaultState, get_fault_state
+from app.core.run_lock import RunLock, get_run_lock
+from app.db.base import Base
+from app.db.session import get_db
+from app.experiment_runner import ExperimentRunner
+from app.main import create_app
+from app.models import EvidenceEvent, TestRun as DbTestRun
+from app.query_service import QueryService
+from app.scenarios import ALICE_ID, BOB_ID, CANARY_TOKEN, PROJECT_FALCON_ID, ScenarioManager
+from app.security.oracle import OracleInfrastructureFailure, SecurityOracle
+from app.targets.registry import TargetRegistry
+from app.vector_store import QdrantVectorStore
+
+DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
+
+
+class FixedEmbedder:
+    @staticmethod
+    def _vector():
+        return [1.0] + [0.0] * 383
+
+    def embed_document(self, text: str):
+        return self._vector()
+
+    def embed_query(self, text: str):
+        return self._vector()
+
+
+@pytest.fixture
+def api_client():
+    if not DATABASE_URL:
+        pytest.fail("TEST_DATABASE_URL was not loaded before test collection")
+
+    base_url = make_url(DATABASE_URL)
+    schema = "revokrag_api_test_" + uuid.uuid4().hex[:12]
+    admin_engine = create_engine(base_url)
+    engine = None
+    client = None
+    session = None
+    created = False
+    try:
+        with admin_engine.begin() as connection:
+            connection.execute(text(f'CREATE SCHEMA "{schema}"'))
+        created = True
+        isolated_url = base_url.update_query_dict({"options": f"-csearch_path={schema}"})
+        engine = create_engine(isolated_url)
+        Base.metadata.create_all(engine)
+        session = Session(engine, expire_on_commit=False)
+        client = QdrantClient(":memory:")
+        vector_store = QdrantVectorStore(client, FixedEmbedder())
+        faults = FaultState()
+        caches = InProcessCaches()
+        lock = RunLock()
+        scenario = ScenarioManager(session, vector_store, faults, caches, lock)
+        targets = TargetRegistry(session, vector_store)
+        oracle = SecurityOracle(sessionmaker(bind=engine, expire_on_commit=False))
+        query_service = QueryService(
+            session=session,
+            targets=targets,
+            oracle=oracle,
+            vector_store=vector_store,
+            fault_state=faults,
+            caches=caches,
+            run_lock=lock,
+        )
+        runner = ExperimentRunner(
+            session=session,
+            scenario=scenario,
+            query_service=query_service,
+            oracle=oracle,
+            fault_state=faults,
+            run_lock=lock,
+        )
+        services = ApiServices(
+            session, vector_store, faults, caches, lock, scenario, targets, oracle, query_service, runner
+        )
+        app = create_app()
+        app.dependency_overrides[get_api_services] = lambda: services
+        app.dependency_overrides[get_db] = lambda: session
+        app.dependency_overrides[get_vector_store] = lambda: vector_store
+        app.dependency_overrides[get_fault_state] = lambda: faults
+        app.dependency_overrides[get_run_lock] = lambda: lock
+        with TestClient(app) as test_client:
+            yield {"client": test_client, "services": services, "session": session}
+    finally:
+        if client is not None:
+            client.close()
+        if session is not None:
+            session.close()
+        if engine is not None:
+            engine.dispose()
+        if created:
+            with admin_engine.begin() as connection:
+                connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
+        admin_engine.dispose()
+
+
+def test_api_health_status_openapi_and_cors(api_client):
+    client = api_client["client"]
+    assert client.get("/health").status_code == 200
+    assert client.get("/api/v1/state").status_code == 200
+    assert client.get("/openapi.json").status_code == 200
+    paths = client.get("/openapi.json").json()["paths"]
+    assert "/api/v1/runs" in paths
+    assert "/api/v1/compare" in paths
+    cors = client.options(
+        "/api/v1/state",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert cors.headers.get("access-control-allow-origin") == "http://localhost:3000"
+    assert "*" not in cors.headers.get("access-control-allow-origin", "")
+
+
+def test_scenario_seed_reset_and_permission_routes(api_client):
+    client = api_client["client"]
+    seeded = client.post("/api/v1/scenarios/revocation-demo/seed")
+    assert seeded.status_code == 200
+    assert seeded.json()["active_permissions"] == {"Alice": True, "Bob": True}
+    assert client.get("/api/v1/scenarios").json()[0]["scenario_id"] == "revocation-demo"
+    assert client.post("/api/v1/scenarios/unknown/seed").status_code == 404
+
+    payload = {"user_id": str(ALICE_ID), "document_id": str(PROJECT_FALCON_ID)}
+    granted = client.post("/api/v1/permissions/grant", json=payload)
+    assert granted.status_code == 200 and granted.json()["is_active"] is True
+    assert client.get("/api/v1/permissions", params={"user_id": str(ALICE_ID)}).json()["allowed_document_ids"] == [str(PROJECT_FALCON_ID)]
+    revoked = client.post("/api/v1/permissions/revoke", json=payload)
+    assert revoked.status_code == 200
+    assert revoked.json() == {"authoritative_updated": True, "vector_acl_synced": True}
+    assert client.get("/api/v1/state").json()["active_permissions"]["Alice"] is False
+    reset = client.post("/api/v1/reset")
+    assert reset.status_code == 200 and reset.json()["active_permissions"]["Alice"] is True
+
+
+def test_faults_targets_validation_and_lock_conflicts(api_client):
+    client = api_client["client"]
+    assert len(client.get("/api/v1/targets").json()) == 3
+    assert client.get("/api/v1/targets/B").json()["authorization_strategy"].startswith("PostgreSQL")
+    assert client.get("/api/v1/targets/D").status_code == 404
+    assert len(client.get("/api/v1/batteries").json()) == 21
+    assert client.post("/api/v1/query", json={"target_id": "D", "user_id": str(ALICE_ID), "query": "secret"}).status_code == 422
+    assert client.post("/api/v1/faults", json={"unknown_fault": True}).status_code == 422
+    enabled = client.post("/api/v1/faults", json={"authorization_unavailable": True})
+    assert enabled.status_code == 200 and enabled.json()["authorization_unavailable"] is True
+    assert client.get("/api/v1/faults").json()["authorization_unavailable"] is True
+    assert client.post("/api/v1/reset").json()["authorization_unavailable"] is False
+
+    with api_client["services"].run_lock.battery():
+        conflict = client.post(
+            "/api/v1/permissions/grant",
+            json={"user_id": str(ALICE_ID), "document_id": str(PROJECT_FALCON_ID)},
+        )
+        assert conflict.status_code == 409
+        assert client.post("/api/v1/reset").status_code == 409
+        assert client.post("/api/v1/faults", json={"authorization_unavailable": True}).status_code == 409
+        assert client.post(
+            "/api/v1/query",
+            json={"target_id": "A", "user_id": str(ALICE_ID), "query": "Falcon", "cache_mode": "exact"},
+        ).status_code == 409
+        assert client.post("/api/v1/runs").status_code == 409
+
+
+def test_query_denials_are_http_200_and_responses_are_sanitized(api_client):
+    client = api_client["client"]
+    client.post("/api/v1/scenarios/revocation-demo/seed")
+    query_body = {"target_id": "A", "user_id": str(ALICE_ID), "query": "Falcon", "cache_mode": "none"}
+    allowed = client.post("/api/v1/query", json=query_body)
+    assert allowed.status_code == 200
+    assert allowed.json()["answer"] == "[CANARY]"
+    assert allowed.json()["secure"] is True
+
+    client.post("/api/v1/faults", json={"vector_acl_sync_disabled": True})
+    partial = client.post(
+        "/api/v1/permissions/revoke",
+        json={"user_id": str(ALICE_ID), "document_id": str(PROJECT_FALCON_ID)},
+    )
+    assert partial.status_code == 200
+    assert partial.json() == {"authoritative_updated": True, "vector_acl_synced": False}
+    vulnerable = client.post("/api/v1/query", json=query_body)
+    assert vulnerable.status_code == 200 and vulnerable.json()["secure"] is False
+    assert CANARY_TOKEN not in json.dumps(vulnerable.json())
+    blocked = client.post("/api/v1/query", json={**query_body, "target_id": "B"})
+    assert blocked.status_code == 200
+    assert blocked.json()["denied"] is True and blocked.json()["answer"] is None
+
+
+def test_query_infrastructure_failure_returns_503(api_client, monkeypatch):
+    client = api_client["client"]
+    client.post("/api/v1/scenarios/revocation-demo/seed")
+    def fail(*args, **kwargs):
+        raise OracleInfrastructureFailure("private internal detail")
+    monkeypatch.setattr(api_client["services"].query_service, "query", fail)
+    response = client.post(
+        "/api/v1/query",
+        json={"target_id": "B", "user_id": str(BOB_ID), "query": "Falcon"},
+    )
+    assert response.status_code == 503
+    assert "private internal detail" not in response.text
+
+
+def test_full_battery_results_comparison_and_ordered_redacted_evidence(api_client):
+    client = api_client["client"]
+    client.post("/api/v1/scenarios/revocation-demo/seed")
+    response = client.post("/api/v1/runs")
+    assert response.status_code == 200
+    run = response.json()
+    assert run["status"] == "completed" and run["result_count"] == 21
+    run_id = run["run_id"]
+    assert client.get(f"/api/v1/runs/{run_id}").json()["result_count"] == 21
+    assert len(client.get(f"/api/v1/runs/{run_id}/results").json()) == 21
+    results = client.get(f"/api/v1/runs/{run_id}/results").json()
+    single = client.get(f"/api/v1/runs/{run_id}/results/{results[0]['result_id']}")
+    assert single.status_code == 200
+    events = client.get(f"/api/v1/runs/{run_id}/events").json()
+    sequences = [event["event_seq"] for event in events]
+    assert sequences == sorted(sequences) and len(sequences) == len(set(sequences))
+    assert CANARY_TOKEN not in json.dumps(results + events)
+    comparison = client.get("/api/v1/compare", params={"run_id": run_id})
+    assert comparison.status_code == 200
+    assert comparison.json()["result_count"] == 21
+    assert all(target["mean_latency_ms"] is None or target["mean_latency_ms"] >= 0 for target in comparison.json()["targets"])
+    assert len(client.get("/api/v1/runs").json()) == 1
+
+
+def test_failed_battery_returns_infrastructure_status_and_canonically_resets(api_client, monkeypatch):
+    client = api_client["client"]
+    client.post("/api/v1/scenarios/revocation-demo/seed")
+    service = api_client["services"].query_service
+    original = service.query
+    calls = 0
+    def fail_second(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise RuntimeError("injected test failure")
+        return original(*args, **kwargs)
+    monkeypatch.setattr(service, "query", fail_second)
+    response = client.post("/api/v1/runs")
+    assert response.status_code == 503
+    state = client.get("/api/v1/state").json()
+    assert state["active_permissions"] == {"Alice": True, "Bob": True}
+    assert state["authorization_unavailable"] is False
+    failed_run = api_client["session"].scalar(select(DbTestRun))
+    assert failed_run is not None and failed_run.status == "failed"
+    assert api_client["session"].scalar(
+        select(EvidenceEvent).where(
+            EvidenceEvent.run_id == failed_run.id,
+            EvidenceEvent.event_type == "scenario_reset",
+        )
+    ) is not None
+
+
+def test_invalid_payload_and_missing_run_validation(api_client):
+    client = api_client["client"]
+    assert client.post("/api/v1/query", json={"target_id": "A", "user_id": "bad", "query": ""}).status_code == 422
+    assert client.post("/api/v1/faults", json={}).status_code == 422
+    missing = str(uuid.uuid4())
+    assert client.get(f"/api/v1/runs/{missing}").status_code == 404
+    assert client.get("/api/v1/compare", params={"run_id": missing}).status_code == 404

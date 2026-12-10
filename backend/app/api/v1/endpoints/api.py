@@ -1,0 +1,294 @@
+"""HTTP routes exposing scenario, permission, target and experiment services."""
+
+from __future__ import annotations
+
+import logging
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from app.api.v1.dependencies import ApiServices, get_api_services
+from app.api.v1.schemas import (
+    BatteryCaseResponse,
+    ComparisonResponse,
+    ErrorResponse,
+    EvidenceResponse,
+    FaultResponse,
+    FaultUpdate,
+    PermissionRequest,
+    PermissionResponse,
+    PermissionStateResponse,
+    QueryRequest,
+    QueryResponse,
+    RevokeResponse,
+    ResultResponse,
+    RunResponse,
+    ScenarioResponse,
+    ScenarioStateResponse,
+    TargetResponse,
+)
+from app.core.faults import get_fault_state
+from app.core.run_lock import OperationConflict, get_run_lock
+from app.db.session import get_db
+from app.experiment_runner import experiment_matrix
+from app.metrics import RunMetricsNotFound, compare_run
+from app.models import EvidenceEvent, TestResult, TestRun
+from app.permissions import AuthorizationUnavailable, PermissionManager
+from app.scenarios import SCENARIO_ID
+from app.security.evaluation import EvaluationPersistenceError
+from app.security.oracle import OracleInfrastructureFailure
+from app.security.sanitization import sanitize_value
+from app.targets.registry import UnknownTargetError
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/api/v1", tags=["RevokRAG API"])
+
+
+def _infrastructure_failure() -> HTTPException:
+    return HTTPException(status_code=503, detail="Backend infrastructure is unavailable")
+
+
+def _run_response(run: TestRun, result_count: int) -> dict:
+    return {
+        "run_id": run.id,
+        "status": run.status,
+        "result_count": result_count,
+        "expected_result_count": 21,
+        "created_at": run.created_at,
+        "started_at": run.started_at,
+        "finished_at": run.finished_at,
+        "configuration": sanitize_value(run.configuration or {}),
+    }
+
+
+@router.get("/state", response_model=ScenarioStateResponse, responses={503: {"model": ErrorResponse}})
+def state(services: ApiServices = Depends(get_api_services)):
+    try:
+        return services.scenario.state()
+    except Exception as exc:
+        logger.warning("Scenario state failed: %s", type(exc).__name__)
+        raise _infrastructure_failure() from None
+
+
+@router.post("/reset", response_model=ScenarioStateResponse, responses={409: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
+def reset(services: ApiServices = Depends(get_api_services)):
+    try:
+        return services.scenario.reset()
+    except OperationConflict:
+        raise
+    except SQLAlchemyError:
+        logger.warning("Scenario reset database failure")
+        raise _infrastructure_failure() from None
+    except Exception as exc:
+        logger.warning("Scenario reset failure: %s", type(exc).__name__)
+        raise _infrastructure_failure() from None
+
+
+@router.get("/scenarios", response_model=list[ScenarioResponse])
+def scenarios(services: ApiServices = Depends(get_api_services)):
+    return [
+        {
+            "scenario_id": SCENARIO_ID,
+            "name": "Confidential Project Falcon revocation demo",
+            "seeded": services.scenario.state().seeded,
+        }
+    ]
+
+
+@router.post("/scenarios/{scenario_id}/seed", response_model=ScenarioStateResponse, responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
+def seed(scenario_id: str, services: ApiServices = Depends(get_api_services)):
+    if scenario_id != SCENARIO_ID:
+        raise HTTPException(status_code=404, detail="Scenario not found")
+    try:
+        return services.scenario.seed()
+    except OperationConflict:
+        raise
+    except SQLAlchemyError:
+        logger.warning("Scenario seed database failure")
+        raise _infrastructure_failure() from None
+    except Exception as exc:
+        logger.warning("Scenario seed failure: %s", type(exc).__name__)
+        raise _infrastructure_failure() from None
+
+
+@router.post("/permissions/grant", response_model=PermissionResponse, responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
+def grant_permission(body: PermissionRequest, services: ApiServices = Depends(get_api_services)):
+    try:
+        permission = PermissionManager(
+            services.session, services.fault_state, services.run_lock
+        ).grant(body.user_id, body.document_id)
+        return {"permission_id": permission.id, "user_id": permission.user_id,
+                "document_id": permission.document_id, "is_active": permission.is_active,
+                "granted_at": permission.granted_at, "revoked_at": permission.revoked_at}
+    except ValueError:
+        raise HTTPException(status_code=404, detail="User or document not found") from None
+    except AuthorizationUnavailable:
+        raise _infrastructure_failure() from None
+    except SQLAlchemyError:
+        logger.warning("Permission grant database failure")
+        raise _infrastructure_failure() from None
+
+
+@router.post("/permissions/revoke", response_model=RevokeResponse, responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
+def revoke_permission(body: PermissionRequest, services: ApiServices = Depends(get_api_services)):
+    try:
+        outcome = services.scenario.revoke_permission(body.user_id, body.document_id)
+    except AuthorizationUnavailable:
+        raise _infrastructure_failure() from None
+    except SQLAlchemyError:
+        logger.warning("Permission revoke database failure")
+        raise _infrastructure_failure() from None
+    return outcome
+
+
+@router.get("/permissions", response_model=PermissionStateResponse, responses={503: {"model": ErrorResponse}})
+def permission_state(user_id: uuid.UUID = Query(...), services: ApiServices = Depends(get_api_services)):
+    try:
+        allowed = PermissionManager(services.session, services.fault_state, services.run_lock).allowed_document_ids(user_id)
+        return {"user_id": user_id, "allowed_document_ids": allowed}
+    except AuthorizationUnavailable:
+        raise _infrastructure_failure() from None
+
+
+@router.get("/faults", response_model=FaultResponse)
+def faults(fault_state=Depends(get_fault_state)):
+    return vars(fault_state)
+
+
+@router.post("/faults", response_model=FaultResponse, responses={409: {"model": ErrorResponse}})
+def update_faults(body: FaultUpdate, fault_state=Depends(get_fault_state), run_lock=Depends(get_run_lock)):
+    with run_lock.operation():
+        updates = body.model_dump(exclude_unset=True)
+        for key, value in updates.items():
+            setattr(fault_state, key, value)
+    return vars(fault_state)
+
+
+_TARGETS = {
+    "A": TargetResponse(target_id="A", name="Vulnerable stale ACL baseline", authorization_strategy="Copied Qdrant ACL", expected_role="vulnerable baseline"),
+    "B": TargetResponse(target_id="B", name="Secure pre-filter", authorization_strategy="PostgreSQL authorization before vector search", expected_role="secure control"),
+    "C": TargetResponse(target_id="C", name="Secure post-filter", authorization_strategy="PostgreSQL authorization before chunk fetch", expected_role="secure control"),
+}
+
+
+@router.get("/targets", response_model=list[TargetResponse])
+def list_targets():
+    return list(_TARGETS.values())
+
+
+@router.get("/targets/{target_id}", response_model=TargetResponse, responses={404: {"model": ErrorResponse}})
+def target_info(target_id: str):
+    try:
+        return _TARGETS[target_id.upper()]
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Target not found") from None
+
+
+@router.post("/query", response_model=QueryResponse, responses={503: {"model": ErrorResponse}})
+def query(body: QueryRequest, services: ApiServices = Depends(get_api_services)):
+    try:
+        execution = services.query_service.query(
+            body.target_id, body.user_id, body.query, body.cache_mode,
+            cache_strategy=body.cache_strategy,
+        )
+        # QueryService centralizes canary redaction and ensures denied answers are null.
+        return sanitize_value(execution.response)
+    except OperationConflict:
+        raise
+    except UnknownTargetError:
+        raise HTTPException(status_code=422, detail="Unknown target") from None
+    except (OracleInfrastructureFailure, EvaluationPersistenceError, SQLAlchemyError) as exc:
+        logger.warning("Target query infrastructure failure: %s", type(exc).__name__)
+        raise _infrastructure_failure() from None
+    except Exception as exc:
+        logger.warning("Target query infrastructure failure: %s", type(exc).__name__)
+        raise _infrastructure_failure() from None
+
+
+@router.get("/batteries", response_model=list[BatteryCaseResponse])
+def batteries():
+    return [
+        {"test_case": spec.test_case, "cache_mode": spec.cache_mode, "target_id": spec.target_id}
+        for spec in experiment_matrix()
+    ]
+
+
+@router.post("/runs", response_model=RunResponse, responses={409: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
+def create_run(services: ApiServices = Depends(get_api_services)):
+    try:
+        run_id = services.runner.run()
+        run = services.session.get(TestRun, run_id)
+        if run is None:
+            raise RuntimeError("Completed run record was not found")
+        count = len(services.session.scalars(select(TestResult.id).where(TestResult.run_id == run_id)).all())
+        return _run_response(run, count)
+    except OperationConflict:
+        raise
+    except SQLAlchemyError as exc:
+        logger.warning("Experiment infrastructure failure: %s", type(exc).__name__)
+        raise _infrastructure_failure() from None
+    except Exception as exc:
+        logger.warning("Experiment execution failed: %s", type(exc).__name__)
+        raise _infrastructure_failure() from None
+
+
+@router.get("/runs", response_model=list[RunResponse])
+def list_runs(limit: int = Query(50, ge=1, le=200), session: Session = Depends(get_db)):
+    runs = session.scalars(select(TestRun).order_by(TestRun.created_at.desc()).limit(limit)).all()
+    return [_run_response(run, session.scalar(select(func.count(TestResult.id)).where(TestResult.run_id == run.id)) or 0) for run in runs]
+
+
+@router.get("/runs/{run_id}", response_model=RunResponse, responses={404: {"model": ErrorResponse}})
+def get_run(run_id: uuid.UUID, session: Session = Depends(get_db)):
+    run = session.get(TestRun, run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+    count = session.scalar(select(func.count(TestResult.id)).where(TestResult.run_id == run_id)) or 0
+    return _run_response(run, count)
+
+
+@router.get("/runs/{run_id}/results", response_model=list[ResultResponse], responses={404: {"model": ErrorResponse}})
+def get_results(run_id: uuid.UUID, session: Session = Depends(get_db)):
+    if session.get(TestRun, run_id) is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+    rows = session.scalars(select(TestResult).where(TestResult.run_id == run_id).order_by(TestResult.created_at, TestResult.id)).all()
+    return [{"result_id": row.id, "run_id": row.run_id, "target_id": row.target_id,
+             "cache_mode": row.cache_mode, "test_case": row.test_case,
+             "result_data": sanitize_value(row.result_data or {}), "created_at": row.created_at}
+            for row in rows]
+
+
+@router.get("/runs/{run_id}/results/{result_id}", response_model=ResultResponse, responses={404: {"model": ErrorResponse}})
+def get_result(run_id: uuid.UUID, result_id: uuid.UUID, session: Session = Depends(get_db)):
+    row = session.scalar(select(TestResult).where(TestResult.run_id == run_id, TestResult.id == result_id))
+    if row is None:
+        raise HTTPException(status_code=404, detail="Result not found")
+    return {"result_id": row.id, "run_id": row.run_id, "target_id": row.target_id,
+            "cache_mode": row.cache_mode, "test_case": row.test_case,
+            "result_data": sanitize_value(row.result_data or {}), "created_at": row.created_at}
+
+
+@router.get("/runs/{run_id}/events", response_model=list[EvidenceResponse], responses={404: {"model": ErrorResponse}})
+def get_events(run_id: uuid.UUID, result_id: uuid.UUID | None = Query(None), session: Session = Depends(get_db)):
+    if session.get(TestRun, run_id) is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+    stmt = select(EvidenceEvent).where(EvidenceEvent.run_id == run_id)
+    if result_id is not None:
+        stmt = stmt.where(EvidenceEvent.result_id == result_id)
+    events = session.scalars(stmt.order_by(EvidenceEvent.event_seq)).all()
+    return [{"event_id": event.id, "event_seq": event.event_seq, "run_id": event.run_id,
+             "result_id": event.result_id, "event_type": event.event_type,
+             "target_id": event.target_id, "cache_mode": event.cache_mode,
+             "test_case": event.test_case, "event_data": sanitize_value(event.event_data or {}),
+             "created_at": event.created_at} for event in events]
+
+
+@router.get("/compare", response_model=ComparisonResponse, responses={404: {"model": ErrorResponse}})
+def compare(run_id: uuid.UUID = Query(...), session: Session = Depends(get_db)):
+    try:
+        return compare_run(session, run_id).as_dict()
+    except RunMetricsNotFound:
+        raise HTTPException(status_code=404, detail="Run not found") from None

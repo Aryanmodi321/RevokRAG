@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     postgres_password: SecretStr
 
     db_connect_timeout_s: int = 3
+    frontend_origin: str = "http://localhost:3000"
 
     @property
     def database_url(self) -> URL:

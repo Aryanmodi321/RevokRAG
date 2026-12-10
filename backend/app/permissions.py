@@ -33,52 +33,62 @@ class PermissionManager:
     def grant(self, user_id: uuid.UUID, document_id: uuid.UUID) -> Permission:
         """Create a new active grant, preserving all historical grant rows."""
         with self._run_lock.operation():
-            self._ensure_available()
-            try:
-                existing = self._session.scalar(
-                    select(Permission).where(
-                        Permission.user_id == user_id,
-                        Permission.document_id == document_id,
-                        Permission.is_active.is_(True),
-                    )
+            return self._grant_while_locked(user_id, document_id)
+
+    def _grant_while_locked(self, user_id: uuid.UUID, document_id: uuid.UUID) -> Permission:
+        """Grant without reacquiring the lock; callers must already hold it."""
+        self._ensure_available()
+        try:
+            existing = self._session.scalar(
+                select(Permission).where(
+                    Permission.user_id == user_id,
+                    Permission.document_id == document_id,
+                    Permission.is_active.is_(True),
                 )
-                if existing is not None:
-                    return existing
-                if self._session.get(User, user_id) is None or self._session.get(Document, document_id) is None:
-                    raise ValueError("User and document must exist before granting permission")
-                permission = Permission(user_id=user_id, document_id=document_id, is_active=True)
-                self._session.add(permission)
-                self._session.commit()
-                self._session.refresh(permission)
-                return permission
-            except SQLAlchemyError as exc:
-                self._session.rollback()
-                raise AuthorizationUnavailable("Authorization store is unavailable") from exc
+            )
+            if existing is not None:
+                return existing
+            if self._session.get(User, user_id) is None or self._session.get(Document, document_id) is None:
+                raise ValueError("User and document must exist before granting permission")
+            permission = Permission(user_id=user_id, document_id=document_id, is_active=True)
+            self._session.add(permission)
+            self._session.commit()
+            self._session.refresh(permission)
+            return permission
+        except SQLAlchemyError as exc:
+            self._session.rollback()
+            raise AuthorizationUnavailable("Authorization store is unavailable") from exc
 
     def revoke(self, user_id: uuid.UUID, document_id: uuid.UUID) -> Permission | None:
         """Deactivate the current grant without deleting its history."""
         with self._run_lock.operation():
-            self._ensure_available()
-            try:
-                permission = self._session.scalar(
-                    select(Permission)
-                    .where(
-                        Permission.user_id == user_id,
-                        Permission.document_id == document_id,
-                        Permission.is_active.is_(True),
-                    )
-                    .with_for_update()
+            return self._revoke_while_locked(user_id, document_id)
+
+    def _revoke_while_locked(
+        self, user_id: uuid.UUID, document_id: uuid.UUID
+    ) -> Permission | None:
+        """Revoke without reacquiring the lock; callers must already hold it."""
+        self._ensure_available()
+        try:
+            permission = self._session.scalar(
+                select(Permission)
+                .where(
+                    Permission.user_id == user_id,
+                    Permission.document_id == document_id,
+                    Permission.is_active.is_(True),
                 )
-                if permission is None:
-                    return None
-                permission.is_active = False
-                permission.revoked_at = datetime.now(timezone.utc)
-                self._session.commit()
-                self._session.refresh(permission)
-                return permission
-            except SQLAlchemyError as exc:
-                self._session.rollback()
-                raise AuthorizationUnavailable("Authorization store is unavailable") from exc
+                .with_for_update()
+            )
+            if permission is None:
+                return None
+            permission.is_active = False
+            permission.revoked_at = datetime.now(timezone.utc)
+            self._session.commit()
+            self._session.refresh(permission)
+            return permission
+        except SQLAlchemyError as exc:
+            self._session.rollback()
+            raise AuthorizationUnavailable("Authorization store is unavailable") from exc
 
     def check(self, user_id: uuid.UUID, document_id: uuid.UUID) -> bool:
         """Return whether the user has an active grant."""
