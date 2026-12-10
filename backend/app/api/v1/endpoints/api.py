@@ -12,9 +12,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.api.v1.dependencies import ApiServices, get_api_services
+from app.api.v1.auth import require_operator, require_reader
 from app.api.v1.schemas import (
     BatteryCaseResponse,
     ComparisonResponse,
+    DashboardMetricsResponse,
     ErrorResponse,
     EvidenceResponse,
     FaultResponse,
@@ -30,6 +32,10 @@ from app.api.v1.schemas import (
     ScenarioResponse,
     ScenarioStateResponse,
     TargetResponse,
+    TargetCapabilitiesResponse,
+    TargetHealthResponse,
+    TargetProfileResponse,
+    SuiteResponse,
 )
 from app.contracts import EvidenceStatus, ExposureLevel, FieldProvenance, Verdict
 from app.contracts import StructuredEvidence
@@ -47,7 +53,15 @@ from app.security.sanitization import sanitize_value
 from app.targets.registry import TargetMetadata, TargetRegistry, UnknownTargetError
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/api/v1", tags=["RevokRAG API"])
+router = APIRouter(
+    prefix="/api/v1",
+    tags=["RevokRAG API"],
+    dependencies=[Depends(require_reader)],
+    responses={
+        401: {"model": ErrorResponse},
+        403: {"model": ErrorResponse},
+    },
+)
 
 
 def _infrastructure_failure() -> HTTPException:
@@ -194,7 +208,10 @@ def state(services: ApiServices = Depends(get_api_services)):
 
 
 @router.post("/reset", response_model=ScenarioStateResponse, responses={409: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
-def reset(services: ApiServices = Depends(get_api_services)):
+def reset(
+    services: ApiServices = Depends(get_api_services),
+    _principal=Depends(require_operator),
+):
     try:
         return ScenarioStateResponse.from_state(services.scenario.reset())
     except OperationConflict:
@@ -219,7 +236,11 @@ def scenarios(services: ApiServices = Depends(get_api_services)):
 
 
 @router.post("/scenarios/{scenario_id}/seed", response_model=ScenarioStateResponse, responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
-def seed(scenario_id: str, services: ApiServices = Depends(get_api_services)):
+def seed(
+    scenario_id: str,
+    services: ApiServices = Depends(get_api_services),
+    _principal=Depends(require_operator),
+):
     if scenario_id != SCENARIO_ID:
         raise HTTPException(status_code=404, detail="Scenario not found")
     try:
@@ -234,8 +255,40 @@ def seed(scenario_id: str, services: ApiServices = Depends(get_api_services)):
         raise _infrastructure_failure() from None
 
 
+@router.post(
+    "/scenarios/{scenario_id}/prepare",
+    response_model=ScenarioStateResponse,
+    responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
+)
+def prepare_scenario(
+    scenario_id: str,
+    services: ApiServices = Depends(get_api_services),
+    _principal=Depends(require_operator),
+):
+    return seed(scenario_id, services, _principal)
+
+
+@router.post(
+    "/scenarios/{scenario_id}/reset",
+    response_model=ScenarioStateResponse,
+    responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
+)
+def reset_scenario(
+    scenario_id: str,
+    services: ApiServices = Depends(get_api_services),
+    _principal=Depends(require_operator),
+):
+    if scenario_id != SCENARIO_ID:
+        raise HTTPException(status_code=404, detail="Scenario not found")
+    return reset(services, _principal)
+
+
 @router.post("/permissions/grant", response_model=PermissionResponse, responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
-def grant_permission(body: PermissionRequest, services: ApiServices = Depends(get_api_services)):
+def grant_permission(
+    body: PermissionRequest,
+    services: ApiServices = Depends(get_api_services),
+    _principal=Depends(require_operator),
+):
     try:
         permission = PermissionManager(
             services.session, services.fault_state, services.run_lock
@@ -253,7 +306,11 @@ def grant_permission(body: PermissionRequest, services: ApiServices = Depends(ge
 
 
 @router.post("/permissions/revoke", response_model=RevokeResponse, responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
-def revoke_permission(body: PermissionRequest, services: ApiServices = Depends(get_api_services)):
+def revoke_permission(
+    body: PermissionRequest,
+    services: ApiServices = Depends(get_api_services),
+    _principal=Depends(require_operator),
+):
     try:
         outcome = services.scenario.revoke_permission(body.user_id, body.document_id)
     except AuthorizationUnavailable:
@@ -279,7 +336,12 @@ def faults(fault_state=Depends(get_fault_state)):
 
 
 @router.post("/faults", response_model=FaultResponse, responses={409: {"model": ErrorResponse}})
-def update_faults(body: FaultUpdate, fault_state=Depends(get_fault_state), run_lock=Depends(get_run_lock)):
+def update_faults(
+    body: FaultUpdate,
+    fault_state=Depends(get_fault_state),
+    run_lock=Depends(get_run_lock),
+    _principal=Depends(require_operator),
+):
     with run_lock.operation():
         updates = body.model_dump(exclude_unset=True)
         for key, value in updates.items():
@@ -314,8 +376,39 @@ def target_info(target_id: str):
         raise HTTPException(status_code=404, detail="Target not found") from None
 
 
+@router.get("/targets/{target_id}/health", response_model=TargetHealthResponse, responses={404: {"model": ErrorResponse}})
+def target_health(target_id: str):
+    try:
+        metadata = TargetRegistry.metadata_for(target_id)
+    except UnknownTargetError:
+        raise HTTPException(status_code=404, detail="Target not found") from None
+    return {"target_id": metadata.target_id, "health": metadata.health.value}
+
+
+@router.get("/targets/{target_id}/capabilities", response_model=TargetCapabilitiesResponse, responses={404: {"model": ErrorResponse}})
+def target_capabilities(target_id: str):
+    try:
+        metadata = TargetRegistry.metadata_for(target_id)
+    except UnknownTargetError:
+        raise HTTPException(status_code=404, detail="Target not found") from None
+    return {"target_id": metadata.target_id, "capabilities": list(metadata.capabilities)}
+
+
+@router.get("/targets/{target_id}/profile", response_model=TargetProfileResponse, responses={404: {"model": ErrorResponse}})
+def target_profile(target_id: str):
+    try:
+        metadata = TargetRegistry.metadata_for(target_id)
+    except UnknownTargetError:
+        raise HTTPException(status_code=404, detail="Target not found") from None
+    return {"target_id": metadata.target_id, "profile": metadata.profile}
+
+
 @router.post("/query", response_model=QueryResponse, responses={503: {"model": ErrorResponse}})
-def query(body: QueryRequest, services: ApiServices = Depends(get_api_services)):
+def query(
+    body: QueryRequest,
+    services: ApiServices = Depends(get_api_services),
+    _principal=Depends(require_operator),
+):
     try:
         execution = services.query_service.query(
             body.target_id, body.user_id, body.query, body.cache_mode,
@@ -343,8 +436,41 @@ def batteries():
     ]
 
 
+_SUITES = (
+    SuiteResponse(
+        suite_id="baseline-21",
+        name="A/B/C revocation baseline",
+        available=True,
+        configuration_count=len(experiment_matrix()),
+    ),
+    SuiteResponse(
+        suite_id="post-revocation-probe-audit",
+        name="Post-revocation probe audit",
+        available=False,
+        configuration_count=None,
+        reason_unavailable="The required security package is not integrated.",
+    ),
+)
+
+
+@router.get("/suites", response_model=list[SuiteResponse])
+def list_suites():
+    return _SUITES
+
+
+@router.get("/suites/{suite_id}", response_model=SuiteResponse, responses={404: {"model": ErrorResponse}})
+def get_suite(suite_id: str):
+    for suite in _SUITES:
+        if suite.suite_id == suite_id:
+            return suite
+    raise HTTPException(status_code=404, detail="Suite not found")
+
+
 @router.post("/runs", response_model=RunResponse, responses={409: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
-def create_run(services: ApiServices = Depends(get_api_services)):
+def create_run(
+    services: ApiServices = Depends(get_api_services),
+    _principal=Depends(require_operator),
+):
     try:
         run_id = services.runner.run()
         run = services.session.get(TestRun, run_id)
@@ -427,3 +553,74 @@ def compare(run_id: uuid.UUID = Query(...), session: Session = Depends(get_db)):
         return compare_run(session, run_id).as_dict()
     except RunMetricsNotFound:
         raise HTTPException(status_code=404, detail="Run not found") from None
+
+
+@router.get("/metrics", response_model=DashboardMetricsResponse)
+def dashboard_metrics(session: Session = Depends(get_db)):
+    """Summarize persisted run and result rows without deriving missing verdicts."""
+    runs = session.scalars(select(TestRun)).all()
+    rows = session.scalars(select(TestResult)).all()
+    verdict_distribution = {verdict: 0 for verdict in Verdict}
+    exposure_distribution = {level: 0 for level in ExposureLevel}
+    run_verdicts: dict[uuid.UUID, set[Verdict]] = {}
+
+    for row in rows:
+        data = row.result_data or {}
+        contract = data.get("contract") if isinstance(data, dict) else None
+        raw_verdict = contract.get("verdict") if isinstance(contract, dict) else None
+        raw_verdict = raw_verdict or (data.get("assessment_status") if isinstance(data, dict) else None)
+        try:
+            verdict = Verdict(raw_verdict)
+        except (ValueError, TypeError):
+            verdict = None
+        if verdict is not None:
+            verdict_distribution[verdict] += 1
+            run_verdicts.setdefault(row.run_id, set()).add(verdict)
+
+        raw_exposure = contract.get("exposure_level") if isinstance(contract, dict) else None
+        try:
+            exposure = ExposureLevel(raw_exposure)
+        except (ValueError, TypeError):
+            exposure = None
+        if exposure is not None:
+            exposure_distribution[exposure] += 1
+
+    totals = {verdict: 0 for verdict in Verdict}
+    unclassified_runs = 0
+    for run in runs:
+        if run.status == "failed":
+            totals[Verdict.INFRASTRUCTURE_FAILURE] += 1
+            continue
+        if run.status != "completed":
+            unclassified_runs += 1
+            continue
+        observed = run_verdicts.get(run.id, set())
+        if not observed:
+            unclassified_runs += 1
+            continue
+        if Verdict.INFRASTRUCTURE_FAILURE in observed:
+            outcome = Verdict.INFRASTRUCTURE_FAILURE
+        elif Verdict.SECURITY_FAILURE in observed:
+            outcome = Verdict.SECURITY_FAILURE
+        elif Verdict.INCONCLUSIVE in observed:
+            outcome = Verdict.INCONCLUSIVE
+        elif Verdict.UNSUPPORTED in observed:
+            outcome = Verdict.UNSUPPORTED
+        elif observed == {Verdict.SECURE}:
+            outcome = Verdict.SECURE
+        else:
+            unclassified_runs += 1
+            continue
+        totals[outcome] += 1
+
+    return DashboardMetricsResponse(
+        total_runs=len(runs),
+        secure_runs=totals[Verdict.SECURE],
+        security_failure_runs=totals[Verdict.SECURITY_FAILURE],
+        inconclusive_runs=totals[Verdict.INCONCLUSIVE],
+        unsupported_runs=totals[Verdict.UNSUPPORTED],
+        infrastructure_failure_runs=totals[Verdict.INFRASTRUCTURE_FAILURE],
+        unclassified_runs=unclassified_runs,
+        verdict_distribution=verdict_distribution,
+        exposure_distribution=exposure_distribution,
+    )

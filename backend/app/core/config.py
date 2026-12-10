@@ -22,6 +22,8 @@ class Settings(BaseSettings):
 
     db_connect_timeout_s: int = 3
     frontend_origin: str = "http://localhost:3000"
+    revokrag_reader_token: SecretStr | None = None
+    revokrag_operator_token: SecretStr | None = None
 
     @property
     def database_url(self) -> URL:

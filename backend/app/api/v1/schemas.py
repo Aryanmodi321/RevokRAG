@@ -8,7 +8,7 @@ import uuid
 
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
 
-from app.contracts import ErrorCode, ResultContract, StructuredEvidence, Verdict
+from app.contracts import ErrorCode, ExposureLevel, ResultContract, StructuredEvidence, Verdict
 from app.targets.protocol import CacheMode
 
 
@@ -148,6 +148,41 @@ class TargetResponse(BaseModel):
     health: Literal["healthy", "unhealthy", "unknown"]
     authorization_strategy: str
     expected_role: str
+
+
+class TargetHealthResponse(BaseModel):
+    target_id: Literal["A", "B", "C"]
+    health: Literal["healthy", "unhealthy", "unknown"]
+
+
+class TargetCapabilitiesResponse(BaseModel):
+    target_id: Literal["A", "B", "C"]
+    capabilities: list[str]
+
+
+class TargetProfileResponse(BaseModel):
+    target_id: Literal["A", "B", "C"]
+    profile: str | None
+
+
+class SuiteResponse(BaseModel):
+    suite_id: str
+    name: str
+    available: bool
+    configuration_count: int | None
+    reason_unavailable: str | None = None
+
+
+class DashboardMetricsResponse(BaseModel):
+    total_runs: int
+    secure_runs: int
+    security_failure_runs: int
+    inconclusive_runs: int
+    unsupported_runs: int
+    infrastructure_failure_runs: int
+    unclassified_runs: int
+    verdict_distribution: dict[Verdict, int]
+    exposure_distribution: dict[ExposureLevel, int]
 
 
 class BatteryCaseResponse(BaseModel):

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import uuid
 
 import pytest
@@ -16,6 +17,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.api.v1.dependencies import ApiServices, get_api_services, get_vector_store
 from app.cache import InProcessCaches
 from app.core.faults import FaultState, get_fault_state
+from app.core.config import get_settings
 from app.core.run_lock import RunLock, get_run_lock
 from app.db.base import Base
 from app.db.session import get_db
@@ -44,9 +46,15 @@ class FixedEmbedder:
 
 
 @pytest.fixture
-def api_client():
+def api_client(monkeypatch):
     if not DATABASE_URL:
         pytest.fail("TEST_DATABASE_URL was not loaded before test collection")
+
+    reader_token = secrets.token_urlsafe(32)
+    operator_token = secrets.token_urlsafe(32)
+    monkeypatch.setenv("REVOKRAG_READER_TOKEN", reader_token)
+    monkeypatch.setenv("REVOKRAG_OPERATOR_TOKEN", operator_token)
+    get_settings.cache_clear()
 
     base_url = make_url(DATABASE_URL)
     schema = "revokrag_api_test_" + uuid.uuid4().hex[:12]
@@ -97,8 +105,15 @@ def api_client():
         app.dependency_overrides[get_vector_store] = lambda: vector_store
         app.dependency_overrides[get_fault_state] = lambda: faults
         app.dependency_overrides[get_run_lock] = lambda: lock
-        with TestClient(app) as test_client:
-            yield {"client": test_client, "services": services, "session": session}
+        with TestClient(app, headers={"Authorization": f"Bearer {operator_token}"}) as test_client:
+            yield {
+                "client": test_client,
+                "app": app,
+                "services": services,
+                "session": session,
+                "reader_headers": {"Authorization": f"Bearer {reader_token}"},
+                "operator_headers": {"Authorization": f"Bearer {operator_token}"},
+            }
     finally:
         if client is not None:
             client.close()
@@ -110,6 +125,7 @@ def api_client():
             with admin_engine.begin() as connection:
                 connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
         admin_engine.dispose()
+        get_settings.cache_clear()
 
 
 def test_api_health_status_openapi_and_cors(api_client):
@@ -120,6 +136,8 @@ def test_api_health_status_openapi_and_cors(api_client):
     paths = client.get("/openapi.json").json()["paths"]
     assert "/api/v1/runs" in paths
     assert "/api/v1/compare" in paths
+    assert "/api/v1/metrics" in paths
+    assert "/api/v1/suites" in paths
     schemas = client.get("/openapi.json").json()["components"]["schemas"]
     assert schemas["Verdict"]["enum"] == [
         "secure",
@@ -130,6 +148,14 @@ def test_api_health_status_openapi_and_cors(api_client):
     ]
     assert schemas["ExposureLevel"]["enum"] == ["none", "L1", "L2", "L3"]
     assert "contract" in schemas["QueryResponse"]["properties"]
+    openapi = client.get("/openapi.json").json()
+    assert "RevokRAGBearer" in openapi["components"]["securitySchemes"]
+    state_operation = openapi["paths"]["/api/v1/state"]["get"]
+    assert state_operation["security"] == [
+        {"RevokRAGBearer": []}
+    ]
+    assert state_operation["responses"]["401"]["content"]["application/json"]["schema"]["$ref"] == "#/components/schemas/ErrorResponse"
+    assert client.get("/api/v1/state").status_code == 200
     assert "evidence" in schemas["EvidenceResponse"]["properties"]
     evidence_schema = schemas["EvidenceResponse"]["properties"]["evidence"]
     assert any(
@@ -195,6 +221,80 @@ def test_api_health_status_openapi_and_cors(api_client):
     )
     assert cors.headers.get("access-control-allow-origin") == "http://localhost:3000"
     assert "*" not in cors.headers.get("access-control-allow-origin", "")
+
+
+def test_authentication_roles_target_scenario_suite_and_empty_metrics(api_client):
+    unauthenticated = TestClient(api_client["app"])
+    assert unauthenticated.get("/api/v1/targets").status_code == 401
+    assert unauthenticated.get("/api/v1/state").status_code == 401
+    assert unauthenticated.post("/api/v1/runs").status_code == 401
+    invalid = TestClient(
+        api_client["app"], headers={"Authorization": "Bearer invalid-test-token"}
+    )
+    assert invalid.get("/api/v1/targets").status_code == 401
+
+    client = api_client["client"]
+    reader = api_client["reader_headers"]
+    assert client.get("/api/v1/targets", headers=reader).status_code == 200
+    assert client.get("/api/v1/scenarios", headers=reader).status_code == 200
+    assert client.get("/api/v1/runs", headers=reader).status_code == 200
+    assert client.get("/api/v1/metrics", headers=reader).json() == {
+        "total_runs": 0,
+        "secure_runs": 0,
+        "security_failure_runs": 0,
+        "inconclusive_runs": 0,
+        "unsupported_runs": 0,
+        "infrastructure_failure_runs": 0,
+        "unclassified_runs": 0,
+        "verdict_distribution": {
+            "secure": 0,
+            "security_failure": 0,
+            "inconclusive": 0,
+            "unsupported": 0,
+            "infrastructure_failure": 0,
+        },
+        "exposure_distribution": {"none": 0, "L1": 0, "L2": 0, "L3": 0},
+    }
+    assert client.get("/api/v1/targets/A/health", headers=reader).json() == {
+        "target_id": "A", "health": "unknown"
+    }
+    assert client.get("/api/v1/targets/A/capabilities", headers=reader).json()["capabilities"]
+    assert client.get("/api/v1/targets/A/profile", headers=reader).json()["profile"] is None
+    suites = client.get("/api/v1/suites", headers=reader).json()
+    assert suites[0]["suite_id"] == "baseline-21" and suites[0]["configuration_count"] == 21
+    assert suites[1]["suite_id"] == "post-revocation-probe-audit"
+    assert suites[1]["available"] is False and suites[1]["configuration_count"] is None
+
+    assert client.post("/api/v1/reset", headers=reader).status_code == 403
+    assert client.post("/api/v1/scenarios/revocation-demo/seed", headers=reader).status_code == 403
+    assert client.post("/api/v1/scenarios/revocation-demo/prepare", headers=reader).status_code == 403
+    assert client.post("/api/v1/scenarios/revocation-demo/reset", headers=reader).status_code == 403
+    assert client.post("/api/v1/faults", json={"acl_sync_disabled": True}, headers=reader).status_code == 403
+    permission_body = {"user_id": str(ALICE_ID), "document_id": str(PROJECT_FALCON_ID)}
+    assert client.post("/api/v1/permissions/grant", json=permission_body, headers=reader).status_code == 403
+    assert client.post("/api/v1/permissions/revoke", json=permission_body, headers=reader).status_code == 403
+    assert client.post("/api/v1/runs", headers=reader).status_code == 403
+    assert client.post("/api/v1/query", json={"target_id": "A", "user_id": str(ALICE_ID), "query": "Falcon"}, headers=reader).status_code == 403
+
+    prepared = client.post("/api/v1/scenarios/revocation-demo/prepare")
+    assert prepared.status_code == 200
+    reset = client.post("/api/v1/scenarios/revocation-demo/reset")
+    assert reset.status_code == 200
+    assert client.get("/api/v1/suites/unavailable", headers=reader).status_code == 404
+
+    started = client.post("/api/v1/runs")
+    assert started.status_code == 200 and started.json()["result_count"] == 21
+    run_id = started.json()["run_id"]
+    assert client.get(f"/api/v1/runs/{run_id}", headers=reader).status_code == 200
+    assert client.get(f"/api/v1/runs/{run_id}/results", headers=reader).status_code == 200
+    assert client.get(f"/api/v1/runs/{run_id}/events", headers=reader).status_code == 200
+    assert client.get("/api/v1/compare", params={"run_id": run_id}, headers=reader).status_code == 200
+    assert client.get("/api/v1/batteries", headers=reader).status_code == 200
+    metrics = client.get("/api/v1/metrics", headers=reader).json()
+    assert metrics["total_runs"] == 1
+    assert metrics["security_failure_runs"] == 1
+    assert metrics["verdict_distribution"]["secure"] + metrics["verdict_distribution"]["security_failure"] == 21
+    assert sum(metrics["exposure_distribution"].values()) > 0
 
 
 def test_scenario_seed_reset_and_permission_routes(api_client):
@@ -383,6 +483,7 @@ def test_failed_battery_returns_infrastructure_status_and_canonically_resets(api
             EvidenceEvent.event_type == "scenario_reset",
         )
     ) is not None
+    assert client.get("/api/v1/metrics").json()["infrastructure_failure_runs"] == 1
 
 
 def test_invalid_payload_and_missing_run_validation(api_client):

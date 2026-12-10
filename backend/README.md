@@ -1,6 +1,8 @@
-# RevokRAG Backend — Step 1 (foundation)
+# RevokRAG Backend
 
-FastAPI + synchronous SQLAlchemy 2.0 + PostgreSQL 16. Only `/health` exists so far.
+FastAPI + synchronous SQLAlchemy 2.0 + PostgreSQL 16. The API currently exposes the
+deterministic A/B/C revocation workbench. Acme and the security-library probe audit are
+unavailable until their external artifacts are integrated.
 
 ## Setup
 
@@ -28,8 +30,44 @@ API docs: http://localhost:8000/docs
 | `DB_CONNECT_TIMEOUT_S` | `3` | Keeps `/health` fast when the DB is down |
 | `LOG_LEVEL` | `INFO` | |
 | `APP_ENV` | `development` | |
+| `REVOKRAG_READER_TOKEN` | none | Required for reader access to `/api/v1/*` endpoints. |
+| `REVOKRAG_OPERATOR_TOKEN` | none | Required for state-changing operations and experiment execution. |
 
 `.env` is git-ignored. Do not commit real credentials.
+
+### Local API authentication
+
+The API uses bearer tokens configured through `REVOKRAG_READER_TOKEN` and
+`REVOKRAG_OPERATOR_TOKEN`. Use two separate, randomly generated values in your local
+`backend/.env` or shell environment; do not reuse database credentials. Operators may
+also read data. Readers may inspect targets, scenarios, runs, results, evidence, and
+metrics. Reset/prepare, permission and fault mutations, manual queries, and starting a
+run require the operator token. Both secrets must be non-empty and distinct. With valid
+configuration, missing or invalid credentials receive HTTP 401; a reader trying an
+operator operation receives HTTP 403. If either secret is missing, empty, or the two
+secrets match, protected API routes fail closed with HTTP 503. Tokens are never returned
+by the API.
+
+For a local PowerShell session, generate and set independent values without placing
+them in source files:
+
+```powershell
+$env:REVOKRAG_READER_TOKEN = python -c "import secrets; print(secrets.token_urlsafe(32))"
+$env:REVOKRAG_OPERATOR_TOKEN = python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Send them as `Authorization: Bearer <token>`. `/health`, `/docs`, `/redoc`, and
+`/openapi.json` are intentionally public. Swagger UI pages are public, but each
+`/api/v1` request made through them still requires the appropriate bearer token.
+
+### API surface
+
+- Targets: `GET /api/v1/targets`, target detail, health, profile, and capabilities.
+- Scenarios: list/state plus operator seed, prepare, and reset operations.
+- Suites: the A/B/C 21-case baseline is available; the probe audit is explicitly
+  unavailable until the security package is integrated.
+- Runs: start and inspect baseline runs, results, sanitized evidence, comparison, and
+  dashboard metrics derived from persisted rows.
 
 ## Tests
 

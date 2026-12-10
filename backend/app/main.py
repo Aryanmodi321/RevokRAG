@@ -71,6 +71,23 @@ def create_app() -> FastAPI:
             content["verdict"] = verdict.value
         return JSONResponse(status_code=exc.status_code, content=content, headers=exc.headers)
 
+    @app.exception_handler(Exception)
+    async def safe_unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
+        # Do not expose exception messages, which may contain credentials or protected data.
+        import logging
+
+        logging.getLogger(__name__).warning(
+            "Unhandled API failure: %s", type(exc).__name__
+        )
+        return JSONResponse(
+            status_code=500,
+            content={
+                "detail": "Backend request failed",
+                "code": ErrorCode.INFRASTRUCTURE_FAILURE.value,
+                "verdict": Verdict.INFRASTRUCTURE_FAILURE.value,
+            },
+        )
+
     app.include_router(health.router)  # /health is intentionally unversioned
     app.include_router(api.router)
     return app
