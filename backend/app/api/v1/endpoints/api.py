@@ -44,7 +44,7 @@ from app.scenarios import SCENARIO_ID
 from app.security.evaluation import EvaluationPersistenceError
 from app.security.oracle import OracleInfrastructureFailure
 from app.security.sanitization import sanitize_value
-from app.targets.registry import UnknownTargetError
+from app.targets.registry import TargetMetadata, TargetRegistry, UnknownTargetError
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1", tags=["RevokRAG API"])
@@ -287,23 +287,30 @@ def update_faults(body: FaultUpdate, fault_state=Depends(get_fault_state), run_l
     return _fault_response(fault_state)
 
 
-_TARGETS = {
-    "A": TargetResponse(target_id="A", name="Vulnerable stale ACL baseline", authorization_strategy="Copied Qdrant ACL", expected_role="vulnerable baseline"),
-    "B": TargetResponse(target_id="B", name="Secure pre-filter", authorization_strategy="PostgreSQL authorization before vector search", expected_role="secure control"),
-    "C": TargetResponse(target_id="C", name="Secure post-filter", authorization_strategy="PostgreSQL authorization before chunk fetch", expected_role="secure control"),
-}
+def _target_response(metadata: TargetMetadata) -> TargetResponse:
+    return TargetResponse(
+        target_id=metadata.target_id,
+        name=metadata.name,
+        adapter_type=metadata.adapter_type.value,
+        profile=metadata.profile,
+        mode=metadata.mode.value,
+        capabilities=list(metadata.capabilities),
+        health=metadata.health.value,
+        authorization_strategy=metadata.authorization_strategy,
+        expected_role=metadata.expected_role,
+    )
 
 
 @router.get("/targets", response_model=list[TargetResponse])
 def list_targets():
-    return list(_TARGETS.values())
+    return [_target_response(metadata) for metadata in TargetRegistry.metadata_catalog()]
 
 
 @router.get("/targets/{target_id}", response_model=TargetResponse, responses={404: {"model": ErrorResponse}})
 def target_info(target_id: str):
     try:
-        return _TARGETS[target_id.upper()]
-    except KeyError:
+        return _target_response(TargetRegistry.metadata_for(target_id))
+    except UnknownTargetError:
         raise HTTPException(status_code=404, detail="Target not found") from None
 
 

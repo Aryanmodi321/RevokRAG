@@ -20,6 +20,7 @@ from app.scenarios import (
     ScenarioManager,
 )
 from app.targets import CacheMode, TargetAdapter, TargetRegistry, UnknownTargetError
+from app.targets.registry import AdapterType, TargetHealth, TargetMode
 from app.targets.protocol import DenialReason, TargetResult
 from app.vector_store import QdrantVectorStore, VectorCandidate
 
@@ -89,14 +90,25 @@ def test_registry_selects_targets_and_rejects_unknown_ids(target_environment):
     with pytest.raises(UnknownTargetError):
         registry.get("target-z")
 
+    registrations = registry.registrations
+    assert [item.metadata.target_id for item in registrations] == ["A", "B", "C"]
+    assert all(item.metadata.adapter_type is AdapterType.REFERENCE for item in registrations)
+    assert all(item.metadata.profile is None for item in registrations)
+    assert all(item.metadata.mode is TargetMode.TRACE for item in registrations)
+    assert all(item.metadata.health is TargetHealth.UNKNOWN for item in registrations)
+    assert all("query" in item.metadata.capabilities for item in registrations)
+    assert TargetRegistry.metadata_catalog() == tuple(item.metadata for item in registrations)
+    with pytest.raises(UnknownTargetError):
+        TargetRegistry.metadata_for("acme")
+
 
 def test_seed_and_reset_are_idempotent_and_clear_faults_and_caches(target_environment):
     session, client, embedder, vector_store, faults, caches, manager, _ = target_environment
 
     seeded = manager.seed()
     caches.entries[("Alice", "exact", "old query")] = {"stale": True}
-    faults.authorization_unavailable = True
-    faults.vector_acl_sync_disabled = True
+    faults.authz_store_unavailable = True
+    faults.acl_sync_disabled = True
     reset = manager.reset()
     reset_again = manager.reset()
 
@@ -106,6 +118,8 @@ def test_seed_and_reset_are_idempotent_and_clear_faults_and_caches(target_enviro
     assert reset.vector_acl_user_ids == (ALICE_ID, BOB_ID)
     assert reset.authorization_unavailable is False
     assert reset.vector_acl_sync_disabled is False
+    assert faults.authz_store_unavailable is False
+    assert faults.acl_sync_disabled is False
     assert caches.entries == {}
     assert reset_again.active_permissions == reset.active_permissions
     assert session.scalar(select(func.count(Permission.id))) == 2

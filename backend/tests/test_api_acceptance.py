@@ -219,8 +219,15 @@ def test_scenario_seed_reset_and_permission_routes(api_client):
 
 def test_faults_targets_validation_and_lock_conflicts(api_client):
     client = api_client["client"]
-    assert len(client.get("/api/v1/targets").json()) == 3
+    targets = client.get("/api/v1/targets").json()
+    assert [target["target_id"] for target in targets] == ["A", "B", "C"]
+    assert all(target["adapter_type"] == "reference" for target in targets)
+    assert all(target["profile"] is None for target in targets)
+    assert all(target["mode"] == "trace" for target in targets)
+    assert all(target["health"] == "unknown" for target in targets)
+    assert all("query" in target["capabilities"] for target in targets)
     assert client.get("/api/v1/targets/B").json()["authorization_strategy"].startswith("PostgreSQL")
+    assert client.get("/api/v1/targets/B").json()["adapter_type"] == "reference"
     assert client.get("/api/v1/targets/D").status_code == 404
     assert len(client.get("/api/v1/batteries").json()) == 21
     assert client.post("/api/v1/query", json={"target_id": "D", "user_id": str(ALICE_ID), "query": "secret"}).status_code == 422

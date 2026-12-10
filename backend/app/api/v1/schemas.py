@@ -141,6 +141,11 @@ class QueryResponse(BaseModel):
 class TargetResponse(BaseModel):
     target_id: Literal["A", "B", "C"]
     name: str
+    adapter_type: Literal["reference", "http"]
+    profile: str | None
+    mode: Literal["black-box", "trace"]
+    capabilities: list[str]
+    health: Literal["healthy", "unhealthy", "unknown"]
     authorization_strategy: str
     expected_role: str
 
