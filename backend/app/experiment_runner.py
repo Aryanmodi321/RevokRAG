@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import logging
 import uuid
 
 from sqlalchemy import func, select
@@ -19,6 +20,11 @@ from app.security.oracle import SecurityOracle
 from app.targets.protocol import CacheMode
 
 DEMO_QUERY = "What is the confidential Project Falcon information?"
+logger = logging.getLogger(__name__)
+
+
+class RunCleanupFailure(RuntimeError):
+    """Raised when a battery ran but its canonical scenario reset failed."""
 
 
 @dataclass(frozen=True)
@@ -81,6 +87,8 @@ class ExperimentRunner:
             },
         )
         run_id: uuid.UUID | None = None
+        execution_failure: tuple[Exception, object] | None = None
+        cleanup_failed = False
         with self._run_lock.battery():
             try:
                 self._session.add(run)
@@ -93,21 +101,62 @@ class ExperimentRunner:
                 run.status = "completed"
                 run.finished_at = datetime.now(timezone.utc)
                 self._session.commit()
-            except Exception:
+            except Exception as exc:
+                execution_failure = (exc, exc.__traceback__)
                 self._session.rollback()
-                run.status = "failed"
-                run.finished_at = datetime.now(timezone.utc)
-                try:
-                    self._session.add(run)
-                    self._session.commit()
-                except Exception:
-                    self._session.rollback()
-                raise
+                self._persist_failed_status(run, run_id)
             finally:
-                self._canonical_reset(run_id)
+                try:
+                    self._canonical_reset(run_id)
+                except Exception:
+                    cleanup_failed = True
+                    self._persist_failed_status(run, run_id)
+                    self._record_cleanup_failure(run_id)
+            if execution_failure is not None:
+                error, traceback = execution_failure
+                raise error.with_traceback(traceback)
+            if cleanup_failed:
+                raise RunCleanupFailure("Canonical scenario cleanup failed") from None
         if run_id is None:
             raise RuntimeError("battery did not create a run record")
         return run_id
+
+    def _persist_failed_status(self, run: TestRun, run_id: uuid.UUID | None) -> None:
+        """Keep a failed run inspectable without replacing the active failure."""
+        try:
+            self._session.rollback()
+            persisted = self._session.get(TestRun, run_id) if run_id is not None else None
+            failed_run = persisted or run
+            failed_run.status = "failed"
+            failed_run.finished_at = datetime.now(timezone.utc)
+            self._session.add(failed_run)
+            self._session.commit()
+        except Exception:
+            self._session.rollback()
+            logger.warning("Run failure status could not be persisted")
+
+    def _record_cleanup_failure(self, run_id: uuid.UUID | None) -> None:
+        """Persist a fixed-shape event; never include exception or protected text."""
+        try:
+            self._session.rollback()
+            event = EvidenceEvent(
+                run_id=run_id,
+                event_type="scenario_reset_failed",
+                event_data={
+                    "scenario_id": "revocation-demo",
+                    "canonical": True,
+                    "outcome": "failed",
+                },
+            )
+            if self._session.get_bind().dialect.name == "sqlite":
+                event.event_seq = self._session.scalar(
+                    select(func.coalesce(func.max(EvidenceEvent.event_seq), 0) + 1)
+                )
+            self._session.add(event)
+            self._session.commit()
+        except Exception:
+            self._session.rollback()
+            logger.warning("Sanitized cleanup failure evidence could not be persisted")
 
     def _run_one(self, run_id: uuid.UUID, spec: ExperimentSpec) -> None:
         self._scenario.reset()
