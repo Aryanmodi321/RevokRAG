@@ -152,6 +152,7 @@ class ExperimentRunner:
             target_id=spec.target_id,
             test_case=spec.test_case,
             result=execution.result,
+            scenario="revocation-demo",
         )
         # Keep the execution's independent assessment and persisted verdict aligned.
         if payload["secure"] != execution.assessment.secure:

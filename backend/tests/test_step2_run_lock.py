@@ -62,4 +62,7 @@ def test_fastapi_maps_operation_conflict_to_http_409():
     response = TestClient(test_app).get("/conflict")
 
     assert response.status_code == 409
-    assert response.json() == {"detail": "battery is running"}
+    assert response.json() == {
+        "detail": "Operation conflicts with a running battery",
+        "code": "conflict",
+    }

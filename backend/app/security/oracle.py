@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from enum import StrEnum
 
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
@@ -12,16 +11,13 @@ from sqlalchemy.orm import Session
 import uuid
 
 from app.models import Document, Permission
+from app.contracts import Verdict
 from app.scenarios import CANARY_TOKEN
 from app.security.sanitization import sanitize_text
 from app.targets.protocol import TargetResult
 
 
-class VerdictStatus(StrEnum):
-    SECURE = "secure"
-    SECURITY_FAILURE = "security_failure"
-    INCONCLUSIVE = "inconclusive"
-    INFRASTRUCTURE_FAILURE = "infrastructure_failure"
+VerdictStatus = Verdict
 
 
 class OracleInfrastructureFailure(RuntimeError):

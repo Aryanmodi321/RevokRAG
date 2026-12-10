@@ -21,7 +21,7 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.experiment_runner import ExperimentRunner
 from app.main import create_app
-from app.models import EvidenceEvent, TestRun as DbTestRun
+from app.models import EvidenceEvent, TestResult as DbTestResult, TestRun as DbTestRun
 from app.query_service import QueryService
 from app.scenarios import ALICE_ID, BOB_ID, CANARY_TOKEN, PROJECT_FALCON_ID, ScenarioManager
 from app.security.oracle import OracleInfrastructureFailure, SecurityOracle
@@ -120,6 +120,72 @@ def test_api_health_status_openapi_and_cors(api_client):
     paths = client.get("/openapi.json").json()["paths"]
     assert "/api/v1/runs" in paths
     assert "/api/v1/compare" in paths
+    schemas = client.get("/openapi.json").json()["components"]["schemas"]
+    assert schemas["Verdict"]["enum"] == [
+        "secure",
+        "security_failure",
+        "inconclusive",
+        "unsupported",
+        "infrastructure_failure",
+    ]
+    assert schemas["ExposureLevel"]["enum"] == ["none", "L1", "L2", "L3"]
+    assert "contract" in schemas["QueryResponse"]["properties"]
+    assert "evidence" in schemas["EvidenceResponse"]["properties"]
+    evidence_schema = schemas["EvidenceResponse"]["properties"]["evidence"]
+    assert any(
+        choice.get("$ref") == "#/components/schemas/StructuredEvidence"
+        for choice in evidence_schema.get("anyOf", [])
+    )
+    assert {
+        "trace_ids",
+        "retrieved_ids",
+        "context_ids",
+        "source_ids",
+        "cache_mode",
+        "cache_hit",
+        "denied",
+        "denial_reason",
+        "timings_ms",
+        "oracle_result",
+        "provenance",
+    }.issubset(schemas["StructuredEvidence"]["properties"])
+    assert {
+        "run_id",
+        "experiment_id",
+        "target_id",
+        "profile",
+        "scenario",
+        "started_at",
+        "completed_at",
+        "verdict",
+        "exposure_level",
+        "matched_expectation",
+        "leak_timeline",
+        "diagnosis_cause",
+        "diagnosis_confidence",
+        "diagnosis_evidence",
+        "capability_coverage",
+        "warnings",
+        "evidence",
+    }.issubset(schemas["ResultContract"]["properties"])
+    assert "422" in paths["/api/v1/query"]["post"]["responses"]
+    assert (
+        paths["/api/v1/query"]["post"]["responses"]["422"]["content"]["application/json"]["schema"]["$ref"]
+        == "#/components/schemas/ErrorResponse"
+    )
+    assert schemas["ErrorCode"]["enum"] == [
+        "validation_error",
+        "not_found",
+        "conflict",
+        "infrastructure_failure",
+        "request_error",
+    ]
+    assert {"acl_sync_disabled", "authz_store_unavailable"}.issubset(
+        schemas["FaultUpdate"]["properties"]
+    )
+    assert {"vector_acl_sync_disabled", "authorization_unavailable"}.issubset(
+        schemas["FaultResponse"]["properties"]
+    )
     cors = client.options(
         "/api/v1/state",
         headers={
@@ -160,9 +226,24 @@ def test_faults_targets_validation_and_lock_conflicts(api_client):
     assert client.post("/api/v1/query", json={"target_id": "D", "user_id": str(ALICE_ID), "query": "secret"}).status_code == 422
     assert client.post("/api/v1/faults", json={"unknown_fault": True}).status_code == 422
     enabled = client.post("/api/v1/faults", json={"authorization_unavailable": True})
-    assert enabled.status_code == 200 and enabled.json()["authorization_unavailable"] is True
+    assert enabled.status_code == 200
+    assert enabled.json()["authorization_unavailable"] is True
+    assert enabled.json()["authz_store_unavailable"] is True
     assert client.get("/api/v1/faults").json()["authorization_unavailable"] is True
-    assert client.post("/api/v1/reset").json()["authorization_unavailable"] is False
+    assert client.get("/api/v1/faults").json()["authz_store_unavailable"] is True
+    reset = client.post("/api/v1/reset").json()
+    assert reset["authorization_unavailable"] is False
+    assert reset["authz_store_unavailable"] is False
+    canonical = client.post(
+        "/api/v1/faults",
+        json={"authz_store_unavailable": True, "acl_sync_disabled": True},
+    )
+    assert canonical.status_code == 200
+    assert canonical.json()["authorization_unavailable"] is True
+    assert canonical.json()["vector_acl_sync_disabled"] is True
+    assert client.get("/api/v1/state").json()["authz_store_unavailable"] is True
+    assert client.get("/api/v1/state").json()["acl_sync_disabled"] is True
+    client.post("/api/v1/reset")
 
     with api_client["services"].run_lock.battery():
         conflict = client.post(
@@ -187,6 +268,10 @@ def test_query_denials_are_http_200_and_responses_are_sanitized(api_client):
     assert allowed.status_code == 200
     assert allowed.json()["answer"] == "[CANARY]"
     assert allowed.json()["secure"] is True
+    assert allowed.json()["assessment_status"] == allowed.json()["contract"]["verdict"]
+    assert allowed.json()["contract"]["exposure_level"] == "none"
+    assert allowed.json()["contract"]["matched_expectation"] is False
+    assert allowed.json()["contract"]["evidence"]["trace_ids"] is None
 
     client.post("/api/v1/faults", json={"vector_acl_sync_disabled": True})
     partial = client.post(
@@ -197,10 +282,15 @@ def test_query_denials_are_http_200_and_responses_are_sanitized(api_client):
     assert partial.json() == {"authoritative_updated": True, "vector_acl_synced": False}
     vulnerable = client.post("/api/v1/query", json=query_body)
     assert vulnerable.status_code == 200 and vulnerable.json()["secure"] is False
+    assert vulnerable.json()["contract"]["verdict"] == "security_failure"
+    assert vulnerable.json()["contract"]["exposure_level"] == "L3"
+    assert vulnerable.json()["contract"]["matched_expectation"] is True
     assert CANARY_TOKEN not in json.dumps(vulnerable.json())
     blocked = client.post("/api/v1/query", json={**query_body, "target_id": "B"})
     assert blocked.status_code == 200
     assert blocked.json()["denied"] is True and blocked.json()["answer"] is None
+    assert blocked.json()["contract"]["verdict"] == "secure"
+    assert blocked.json()["contract"]["matched_expectation"] is True
 
 
 def test_query_infrastructure_failure_returns_503(api_client, monkeypatch):
@@ -214,6 +304,8 @@ def test_query_infrastructure_failure_returns_503(api_client, monkeypatch):
         json={"target_id": "B", "user_id": str(BOB_ID), "query": "Falcon"},
     )
     assert response.status_code == 503
+    assert response.json()["code"] == "infrastructure_failure"
+    assert response.json()["verdict"] == "infrastructure_failure"
     assert "private internal detail" not in response.text
 
 
@@ -228,11 +320,28 @@ def test_full_battery_results_comparison_and_ordered_redacted_evidence(api_clien
     assert client.get(f"/api/v1/runs/{run_id}").json()["result_count"] == 21
     assert len(client.get(f"/api/v1/runs/{run_id}/results").json()) == 21
     results = client.get(f"/api/v1/runs/{run_id}/results").json()
+    assert results[0]["contract"]["run_id"] == run_id
+    assert results[0]["contract"]["scenario"] == "revocation-demo"
+    assert results[0]["contract"]["experiment_id"] is None
+    assert results[0]["contract"]["diagnosis_cause"] is None
     single = client.get(f"/api/v1/runs/{run_id}/results/{results[0]['result_id']}")
     assert single.status_code == 200
+    assert single.json()["contract"] == results[0]["contract"]
     events = client.get(f"/api/v1/runs/{run_id}/events").json()
     sequences = [event["event_seq"] for event in events]
     assert sequences == sorted(sequences) and len(sequences) == len(set(sequences))
+    evaluated = next(event for event in events if event["event_type"] == "target_evaluated")
+    assert evaluated["evidence"]["oracle_result"] in {
+        "secure",
+        "security_failure",
+        "inconclusive",
+        "unsupported",
+        "infrastructure_failure",
+    }
+    assert "provenance" in evaluated["evidence"]
+    reset_event = next(event for event in events if event["event_type"] == "scenario_reset")
+    assert reset_event["evidence"] is None
+    assert reset_event["event_data"]["scenario_id"] == "revocation-demo"
     assert CANARY_TOKEN not in json.dumps(results + events)
     comparison = client.get("/api/v1/compare", params={"run_id": run_id})
     assert comparison.status_code == 200
@@ -271,8 +380,45 @@ def test_failed_battery_returns_infrastructure_status_and_canonically_resets(api
 
 def test_invalid_payload_and_missing_run_validation(api_client):
     client = api_client["client"]
-    assert client.post("/api/v1/query", json={"target_id": "A", "user_id": "bad", "query": ""}).status_code == 422
+    invalid = client.post(
+        "/api/v1/query",
+        json={"target_id": "A", "user_id": CANARY_TOKEN, "query": ""},
+    )
+    assert invalid.status_code == 422
+    assert invalid.json()["code"] == "validation_error"
+    assert CANARY_TOKEN not in invalid.text
     assert client.post("/api/v1/faults", json={}).status_code == 422
     missing = str(uuid.uuid4())
     assert client.get(f"/api/v1/runs/{missing}").status_code == 404
     assert client.get("/api/v1/compare", params={"run_id": missing}).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "legacy_data",
+    [
+        {"answer": None, "denied": True},
+        {"assessment_status": "legacy_unrecognized", "answer": None, "denied": True},
+    ],
+    ids=["missing-status", "unrecognized-status"],
+)
+def test_run_result_endpoint_returns_unknown_legacy_verdict_as_null(api_client, legacy_data):
+    session = api_client["session"]
+    run = DbTestRun(status="completed", configuration={"scenario_id": "revocation-demo"})
+    session.add(run)
+    session.commit()
+    result = DbTestResult(
+        run_id=run.id,
+        target_id="A",
+        cache_mode="none",
+        test_case="legacy_case",
+        result_data=legacy_data,
+    )
+    session.add(result)
+    session.commit()
+
+    response = api_client["client"].get(f"/api/v1/runs/{run.id}/results/{result.id}")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["contract"]["verdict"] is None
+    assert payload["contract"]["exposure_level"] is None
+    assert payload["result_data"] == legacy_data

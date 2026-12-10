@@ -6,8 +6,9 @@ from datetime import datetime
 from typing import Any, Literal
 import uuid
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
 
+from app.contracts import ErrorCode, ResultContract, StructuredEvidence, Verdict
 from app.targets.protocol import CacheMode
 
 
@@ -20,6 +21,23 @@ class ScenarioStateResponse(BaseModel):
     vector_acl_user_ids: list[uuid.UUID] | tuple[uuid.UUID, ...]
     authorization_unavailable: bool
     vector_acl_sync_disabled: bool
+    authz_store_unavailable: bool
+    acl_sync_disabled: bool
+
+    @classmethod
+    def from_state(cls, state) -> "ScenarioStateResponse":
+        return cls(
+            scenario_id=state.scenario_id,
+            seeded=state.seeded,
+            users=state.users,
+            document_id=state.document_id,
+            active_permissions=state.active_permissions,
+            vector_acl_user_ids=state.vector_acl_user_ids,
+            authorization_unavailable=state.authorization_unavailable,
+            vector_acl_sync_disabled=state.vector_acl_sync_disabled,
+            authz_store_unavailable=state.authorization_unavailable,
+            acl_sync_disabled=state.vector_acl_sync_disabled,
+        )
 
 
 class ScenarioResponse(BaseModel):
@@ -55,17 +73,40 @@ class RevokeResponse(BaseModel):
 class FaultUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    authorization_unavailable: bool | None = None
-    vector_acl_sync_disabled: bool | None = None
+    authz_store_unavailable: bool | None = Field(
+        default=None,
+        validation_alias=AliasChoices("authz_store_unavailable", "authorization_unavailable"),
+    )
+    acl_sync_disabled: bool | None = Field(
+        default=None,
+        validation_alias=AliasChoices("acl_sync_disabled", "vector_acl_sync_disabled"),
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def reject_conflicting_legacy_aliases(cls, values):
+        if not isinstance(values, dict):
+            return values
+        pairs = (
+            ("authz_store_unavailable", "authorization_unavailable"),
+            ("acl_sync_disabled", "vector_acl_sync_disabled"),
+        )
+        for canonical, legacy in pairs:
+            if canonical in values and legacy in values and values[canonical] != values[legacy]:
+                raise ValueError(f"Conflicting values supplied for {canonical}")
+        return values
 
     @model_validator(mode="after")
     def require_a_fault(self):
-        if self.authorization_unavailable is None and self.vector_acl_sync_disabled is None:
+        if self.authz_store_unavailable is None and self.acl_sync_disabled is None:
             raise ValueError("At least one supported fault field must be supplied")
         return self
 
 
 class FaultResponse(BaseModel):
+    authz_store_unavailable: bool
+    acl_sync_disabled: bool
+    # Deprecated compatibility fields backed by the same FaultState values.
     authorization_unavailable: bool
     vector_acl_sync_disabled: bool
 
@@ -79,6 +120,7 @@ class QueryRequest(BaseModel):
 
 
 class QueryResponse(BaseModel):
+    contract: ResultContract
     target_id: str
     answer: str | None
     denied: bool
@@ -128,6 +170,7 @@ class ResultResponse(BaseModel):
     test_case: str
     result_data: dict[str, Any]
     created_at: datetime
+    contract: ResultContract
 
 
 class EvidenceResponse(BaseModel):
@@ -140,6 +183,7 @@ class EvidenceResponse(BaseModel):
     cache_mode: str | None
     test_case: str | None
     event_data: dict[str, Any]
+    evidence: StructuredEvidence | None = None
     created_at: datetime
 
 
@@ -168,3 +212,5 @@ class ComparisonResponse(BaseModel):
 
 class ErrorResponse(BaseModel):
     detail: str
+    code: ErrorCode
+    verdict: Verdict | None = None

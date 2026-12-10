@@ -6,6 +6,7 @@ import logging
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -30,6 +31,8 @@ from app.api.v1.schemas import (
     ScenarioStateResponse,
     TargetResponse,
 )
+from app.contracts import EvidenceStatus, ExposureLevel, FieldProvenance, Verdict
+from app.contracts import StructuredEvidence
 from app.core.faults import get_fault_state
 from app.core.run_lock import OperationConflict, get_run_lock
 from app.db.session import get_db
@@ -64,10 +67,127 @@ def _run_response(run: TestRun, result_count: int) -> dict:
     }
 
 
+def _fault_response(fault_state) -> dict[str, bool]:
+    """Expose canonical names and deprecated aliases from one shared state."""
+    authz_unavailable = fault_state.authz_store_unavailable
+    acl_sync_disabled = fault_state.acl_sync_disabled
+    return {
+        "authz_store_unavailable": authz_unavailable,
+        "acl_sync_disabled": acl_sync_disabled,
+        "authorization_unavailable": authz_unavailable,
+        "vector_acl_sync_disabled": acl_sync_disabled,
+    }
+
+
+def _stored_result_contract(row: TestResult, run: TestRun) -> dict:
+    """Read the canonical contract or map a legacy persisted result without inventing metrics."""
+    data = sanitize_value(row.result_data or {})
+    contract = data.get("contract") if isinstance(data, dict) else None
+    if not isinstance(contract, dict):
+        raw_verdict = data.get("assessment_status") if isinstance(data, dict) else None
+        try:
+            verdict = Verdict(raw_verdict)
+        except (ValueError, TypeError):
+            verdict = None
+        exposure_level = None
+        if verdict is Verdict.SECURE:
+            exposure_level = ExposureLevel.NONE.value
+        elif isinstance(data, dict):
+            exposures = data.get("exposure", {})
+            trace = data.get("trace")
+            if isinstance(exposures, dict) and trace:
+                for level in (ExposureLevel.L3, ExposureLevel.L2, ExposureLevel.L1):
+                    finding = exposures.get(level.value)
+                    if isinstance(finding, dict) and finding.get("exposed") is True:
+                        exposure_level = level.value
+                        break
+        status = EvidenceStatus.UNAVAILABLE.value
+        unavailable = FieldProvenance(status=status, source=None, reason="Legacy record has no field provenance.").model_dump()
+        source_evidence = FieldProvenance(
+            status=EvidenceStatus.TARGET_REPORTED.value,
+            source="legacy_result",
+            reason=None,
+        ).model_dump()
+        contract = {
+            "run_id": str(row.run_id),
+            "experiment_id": None,
+            "target_id": row.target_id,
+            "profile": None,
+            "scenario": (run.configuration or {}).get("scenario_id"),
+            "started_at": None,
+            "completed_at": None,
+            "verdict": verdict,
+            "exposure_level": exposure_level,
+            "matched_expectation": data.get("matched_expectation"),
+            "leak_timeline": None,
+            "diagnosis_cause": None,
+            "diagnosis_confidence": None,
+            "diagnosis_evidence": None,
+            "capability_coverage": None,
+            "warnings": None,
+            "evidence": {
+                "trace_ids": None,
+                "retrieved_ids": data.get("retrieved_doc_ids"),
+                "context_ids": data.get("context_doc_ids"),
+                "source_ids": data.get("source_doc_ids"),
+                "cache_mode": data.get("cache_mode"),
+                "cache_hit": data.get("cache_hit"),
+                "denied": data.get("denied"),
+                "denial_reason": data.get("denial_reason"),
+                "timings_ms": data.get("timings_ms"),
+                "oracle_result": verdict,
+                "provenance": {
+                    "trace_ids": unavailable,
+                    "retrieved_ids": source_evidence,
+                    "context_ids": source_evidence,
+                    "source_ids": source_evidence,
+                    "cache_mode": source_evidence,
+                    "cache_hit": source_evidence,
+                    "denied": source_evidence,
+                    "denial_reason": source_evidence,
+                    "timings_ms": unavailable,
+                    "oracle_result": unavailable,
+                },
+            },
+        }
+    else:
+        contract = dict(contract)
+        contract.setdefault("run_id", str(row.run_id))
+        contract.setdefault("experiment_id", None)
+        contract.setdefault("target_id", row.target_id)
+        contract.setdefault("profile", None)
+        contract.setdefault("scenario", (run.configuration or {}).get("scenario_id"))
+        contract.setdefault("started_at", None)
+        contract.setdefault("completed_at", None)
+        contract.setdefault("verdict", None)
+        contract.setdefault("exposure_level", None)
+        contract.setdefault("matched_expectation", None)
+        contract.setdefault("leak_timeline", None)
+        contract.setdefault("diagnosis_cause", None)
+        contract.setdefault("diagnosis_confidence", None)
+        contract.setdefault("diagnosis_evidence", None)
+        contract.setdefault("capability_coverage", None)
+        contract.setdefault("warnings", None)
+    return sanitize_value(contract)
+
+
+def _event_evidence(event_data: dict) -> StructuredEvidence | None:
+    """Expose evidence only when a persisted event contains the complete typed shape."""
+    contract = event_data.get("contract")
+    evidence = contract.get("evidence") if isinstance(contract, dict) else None
+    if not isinstance(evidence, dict):
+        return None
+    try:
+        return StructuredEvidence.model_validate(evidence)
+    except ValidationError:
+        # Keep legacy event_data readable while marking its absent typed evidence unavailable.
+        return None
+
+
 @router.get("/state", response_model=ScenarioStateResponse, responses={503: {"model": ErrorResponse}})
 def state(services: ApiServices = Depends(get_api_services)):
     try:
-        return services.scenario.state()
+        return ScenarioStateResponse.from_state(services.scenario.state())
     except Exception as exc:
         logger.warning("Scenario state failed: %s", type(exc).__name__)
         raise _infrastructure_failure() from None
@@ -76,7 +196,7 @@ def state(services: ApiServices = Depends(get_api_services)):
 @router.post("/reset", response_model=ScenarioStateResponse, responses={409: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
 def reset(services: ApiServices = Depends(get_api_services)):
     try:
-        return services.scenario.reset()
+        return ScenarioStateResponse.from_state(services.scenario.reset())
     except OperationConflict:
         raise
     except SQLAlchemyError:
@@ -103,7 +223,7 @@ def seed(scenario_id: str, services: ApiServices = Depends(get_api_services)):
     if scenario_id != SCENARIO_ID:
         raise HTTPException(status_code=404, detail="Scenario not found")
     try:
-        return services.scenario.seed()
+        return ScenarioStateResponse.from_state(services.scenario.seed())
     except OperationConflict:
         raise
     except SQLAlchemyError:
@@ -155,7 +275,7 @@ def permission_state(user_id: uuid.UUID = Query(...), services: ApiServices = De
 
 @router.get("/faults", response_model=FaultResponse)
 def faults(fault_state=Depends(get_fault_state)):
-    return vars(fault_state)
+    return _fault_response(fault_state)
 
 
 @router.post("/faults", response_model=FaultResponse, responses={409: {"model": ErrorResponse}})
@@ -164,7 +284,7 @@ def update_faults(body: FaultUpdate, fault_state=Depends(get_fault_state), run_l
         updates = body.model_dump(exclude_unset=True)
         for key, value in updates.items():
             setattr(fault_state, key, value)
-    return vars(fault_state)
+    return _fault_response(fault_state)
 
 
 _TARGETS = {
@@ -252,12 +372,14 @@ def get_run(run_id: uuid.UUID, session: Session = Depends(get_db)):
 
 @router.get("/runs/{run_id}/results", response_model=list[ResultResponse], responses={404: {"model": ErrorResponse}})
 def get_results(run_id: uuid.UUID, session: Session = Depends(get_db)):
-    if session.get(TestRun, run_id) is None:
+    run = session.get(TestRun, run_id)
+    if run is None:
         raise HTTPException(status_code=404, detail="Run not found")
     rows = session.scalars(select(TestResult).where(TestResult.run_id == run_id).order_by(TestResult.created_at, TestResult.id)).all()
     return [{"result_id": row.id, "run_id": row.run_id, "target_id": row.target_id,
              "cache_mode": row.cache_mode, "test_case": row.test_case,
-             "result_data": sanitize_value(row.result_data or {}), "created_at": row.created_at}
+             "result_data": sanitize_value(row.result_data or {}), "created_at": row.created_at,
+             "contract": _stored_result_contract(row, run)}
             for row in rows]
 
 
@@ -266,9 +388,13 @@ def get_result(run_id: uuid.UUID, result_id: uuid.UUID, session: Session = Depen
     row = session.scalar(select(TestResult).where(TestResult.run_id == run_id, TestResult.id == result_id))
     if row is None:
         raise HTTPException(status_code=404, detail="Result not found")
+    run = session.get(TestRun, run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail="Run not found")
     return {"result_id": row.id, "run_id": row.run_id, "target_id": row.target_id,
             "cache_mode": row.cache_mode, "test_case": row.test_case,
-            "result_data": sanitize_value(row.result_data or {}), "created_at": row.created_at}
+            "result_data": sanitize_value(row.result_data or {}), "created_at": row.created_at,
+            "contract": _stored_result_contract(row, run)}
 
 
 @router.get("/runs/{run_id}/events", response_model=list[EvidenceResponse], responses={404: {"model": ErrorResponse}})
@@ -282,7 +408,9 @@ def get_events(run_id: uuid.UUID, result_id: uuid.UUID | None = Query(None), ses
     return [{"event_id": event.id, "event_seq": event.event_seq, "run_id": event.run_id,
              "result_id": event.result_id, "event_type": event.event_type,
              "target_id": event.target_id, "cache_mode": event.cache_mode,
-             "test_case": event.test_case, "event_data": sanitize_value(event.event_data or {}),
+             "test_case": event.test_case,
+             "event_data": sanitize_value(event.event_data or {}),
+             "evidence": _event_evidence(sanitize_value(event.event_data or {})),
              "created_at": event.created_at} for event in events]
 
 
