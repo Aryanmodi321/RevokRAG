@@ -2,8 +2,8 @@ import type { ExposureLevel } from "../../types";
 
 export const EXPOSURE_HELP: Record<ExposureLevel, string> = {
   none: "No protected content was observed at any level.",
-  L1: "L1: the protected document was retrieved as a candidate for the revoked user (seen in traces).",
-  L2: "L2: the protected document reached the model's context (seen in traces).",
+  L1: "L1: the protected document was retrieved as a candidate for the revoked user, seen in traces.",
+  L2: "L2: the protected document reached the model's context, seen in traces.",
   L3: "L3: protected content appeared in the answer returned to the revoked user.",
 };
 

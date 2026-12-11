@@ -25,6 +25,6 @@ export function profileLabel(profile: string | null | undefined): string {
 }
 
 export function targetLabel(targetId: string, profile?: string | null): string {
-  if (targetId === "acme") return profile ? `Acme · ${profileLabel(profile)}` : "Acme";
+  if (targetId === "acme") return profile ? `Acme, ${profileLabel(profile)}` : "Acme";
   return `Target ${targetId}`;
 }

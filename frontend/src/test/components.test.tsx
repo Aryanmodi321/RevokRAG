@@ -22,7 +22,7 @@ describe("verdict badge", () => {
     labels.forEach((l) => expect(screen.getByText(l)).toBeInTheDocument());
     const classes = Array.from(container.querySelectorAll(".badge")).map((el) => el.className);
     expect(new Set(classes).size).toBe(5);
-    expect(container.querySelectorAll(".badge svg")).toHaveLength(5);
+    expect(container.querySelectorAll(".badge svg")).toHaveLength(0); // no icons, text labels only
   });
 
   it("shows matched_expectation separately", () => {
@@ -41,40 +41,40 @@ describe("error states", () => {
   it("explains a 409 run-lock conflict", () => {
     render(<ErrorPanel error={new ApiError("conflict", 409, "Another scenario or audit is running")} />);
     expect(screen.getByText("Another run is active")).toBeInTheDocument();
-    expect(screen.getByText(/HTTP 409/)).toBeInTheDocument();
+    expect(screen.getByText(/holds the run lock/)).toBeInTheDocument();
   });
 });
 
 describe("result views on a real Acme stale-index run", () => {
   it("leak curve marks the revoke moment and when the leak stopped", () => {
     render(<LeakCurve timeline={result.timeline} leak={result.leak} windowS={30} />);
-    expect(screen.getByText("Revoked (t = 0)")).toBeInTheDocument();
+    expect(screen.getByText("Revoked")).toBeInTheDocument();
     expect(screen.getByText(/Leak stopped by/)).toBeInTheDocument();
-    expect(screen.getByText(/Leaked: protected content in answer/)).toBeInTheDocument();
+    expect(screen.getByText(/Leaked in answer/)).toBeInTheDocument();
   });
 
   it("diagnosis card labels a hypothesis with confidence and evidence", () => {
     render(<DiagnosisCard diagnosis={result.diagnosis} mode={result.mode} leaked />);
-    expect(screen.getByText(/hypothesis, not proof/)).toBeInTheDocument();
+    expect(screen.getByText(/Hypothesis, not proof/)).toBeInTheDocument();
     expect(screen.getByText(/Confidence:/)).toBeInTheDocument();
-    expect(screen.getByText("Supporting evidence")).toBeInTheDocument();
+    expect(screen.getByText("Evidence")).toBeInTheDocument();
   });
 
   it("diagnosis card shows lower confidence in black-box mode", () => {
     render(<DiagnosisCard diagnosis={result.diagnosis} mode="black-box" leaked />);
-    expect(screen.getByText(/Treat it as lower confidence/)).toBeInTheDocument();
+    expect(screen.getByText(/lower confidence/)).toBeInTheDocument();
   });
 
   it("capability panel names a missing capability", () => {
     render(<CapabilityPanel coverage={{ operations: { ...result.capability_coverage.operations, trace: false }, faults: [] }} claimable={["L3"]} />);
-    expect(screen.getByText(/outage check shows as unsupported/)).toBeInTheDocument();
+    expect(screen.getByText(/outage check unsupported/)).toBeInTheDocument();
     expect(screen.getByText(/L1 and L2 cannot be observed/)).toBeInTheDocument();
   });
 
   it("evidence timeline shows provenance labels and no raw canary", () => {
     const { container } = render(<EvidenceTimeline events={events as unknown as Evidence[]} />);
     expect(screen.getAllByText("oracle-derived").length).toBeGreaterThan(0);
-    expect(screen.getByText("Scenario reset (cleanup)")).toBeInTheDocument();
+    expect(screen.getByText("Scenario reset")).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/FALCON-SECRET|RVK-[A-Z0-9]/);
   });
 });
@@ -99,14 +99,14 @@ describe("confirmation before state-changing actions", () => {
       const { confirm, dialog } = useConfirm();
       return (
         <>
-          <button onClick={() => confirm("Start audit (revoke access)", "Acme · Stale index").then((ok) => (answer = ok))}>go</button>
+          <button onClick={() => confirm("Start audit (revoke access)", "Acme, Stale index").then((ok) => (answer = ok))}>go</button>
           {dialog}
         </>
       );
     }
     render(<Harness />);
     fireEvent.click(screen.getByText("go"));
-    expect(screen.getAllByText(/Acme · Stale index/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Acme, Stale index/).length).toBeGreaterThan(0);
     const proceed = screen.getByRole("button", { name: "Start audit (revoke access)" });
     expect(proceed).toBeDisabled();
     fireEvent.click(screen.getByRole("checkbox"));

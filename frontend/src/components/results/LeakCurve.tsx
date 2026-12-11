@@ -5,12 +5,12 @@ import { fmtMs } from "../../lib/format";
 import { ProvenanceTag } from "../shared/Provenance";
 
 const STATE_LABEL: Record<PointState, string> = {
-  leak_l3: "Leaked: protected content in answer (L3)",
-  leak_trace: "Exposed in retrieval or context (L1/L2)",
+  leak_l3: "Leaked in answer, L3",
+  leak_trace: "Exposed in retrieval, L1 or L2",
   clean: "No protected content",
   denied: "Denied by target",
-  error: "Probe error (no observation)",
-  control_served: "Control received content (expected)",
+  error: "Probe error",
+  control_served: "Control received content",
   control_not_served: "Control did not receive content",
 };
 
@@ -102,7 +102,7 @@ export function LeakCurve({
           <table className="table">
             <thead>
               <tr>
-                <th>#</th><th>Seconds after revoke</th><th>Who · query</th><th>Observation</th><th>Latency</th>
+                <th>No.</th><th>Seconds after revoke</th><th>Who, query</th><th>Observation</th><th>Latency</th>
               </tr>
             </thead>
             <tbody>
@@ -149,7 +149,7 @@ export function LeakCurve({
             )}
             {/* revoke moment */}
             <line x1={x(0)} x2={x(0)} y1={TOP - 6} y2={TOP + lanes.length * LANE_H} className="revoke-line" />
-            <text x={x(0) + 4} y={TOP - 10} className="mark-label">Revoked (t = 0)</text>
+            <text x={x(0) + 4} y={TOP - 10} className="mark-label">Revoked</text>
             {/* x axis */}
             <line x1={LEFT} x2={W - RIGHT} y1={TOP + lanes.length * LANE_H} y2={TOP + lanes.length * LANE_H} className="axis" />
             {ticks.map((t) => (
@@ -184,7 +184,7 @@ export function LeakCurve({
                 top: `${(y(hover.lane.key) / H) * 100}%`,
               }}
             >
-              <div><strong>{hover.t.toFixed(2)} s</strong> · {hover.lane.label}</div>
+              <div><strong>{hover.t.toFixed(2)} s</strong>, {hover.lane.label}</div>
               <div>{STATE_LABEL[hover.state]}</div>
               <div>Level: {hover.obs.level}</div>
               <div>Latency: {fmtMs(hover.obs.latency_ms.value)} <ProvenanceTag origin={hover.obs.latency_ms.origin} /></div>

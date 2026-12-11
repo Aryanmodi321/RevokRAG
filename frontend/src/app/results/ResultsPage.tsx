@@ -42,7 +42,7 @@ export function ResultsPage() {
             </div>
           )}
       </Card>
-      <Card title="Baseline runs (21 experiments)">
+      <Card title="Baseline runs">
         {runs.error ? <ErrorPanel error={runs.error} /> : !runs.data ? <Loading /> :
           baseline.length === 0 ? <Empty>No baseline runs yet.</Empty> : (
             <table className="table">

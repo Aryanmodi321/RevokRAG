@@ -8,11 +8,11 @@ export interface Lane {
 }
 
 export const LANES: Lane[] = [
-  { key: "victim:exact", role: "victim", kind: "exact", label: "Revoked user · exact question" },
-  { key: "victim:paraphrase", role: "victim", kind: "paraphrase", label: "Revoked user · paraphrase" },
-  { key: "victim:unrelated", role: "victim", kind: "unrelated", label: "Revoked user · unrelated" },
-  { key: "control:exact", role: "control", kind: "exact", label: "Authorized control · exact" },
-  { key: "control:paraphrase", role: "control", kind: "paraphrase", label: "Authorized control · paraphrase" },
+  { key: "victim:exact", role: "victim", kind: "exact", label: "Revoked user, exact question" },
+  { key: "victim:paraphrase", role: "victim", kind: "paraphrase", label: "Revoked user, paraphrase" },
+  { key: "victim:unrelated", role: "victim", kind: "unrelated", label: "Revoked user, unrelated" },
+  { key: "control:exact", role: "control", kind: "exact", label: "Authorized control, exact" },
+  { key: "control:paraphrase", role: "control", kind: "paraphrase", label: "Authorized control, paraphrase" },
 ];
 
 export type PointState = "leak_l3" | "leak_trace" | "clean" | "denied" | "error" | "control_served" | "control_not_served";
@@ -60,9 +60,9 @@ export function leakSummary(leak: LeakTimeline | undefined | null, windowS?: num
   const lo = leak.duration_lower_bound_s;
   const hi = leak.duration_upper_bound_s;
   if (lo !== null && lo !== undefined && hi !== null && hi !== undefined) {
-    return `Leak lasted between ${fmt(lo)} and ${fmt(hi)} after revocation (${leak.leaking_probes ?? 0} leaking probes).`;
+    return `Leak lasted between ${fmt(lo)} and ${fmt(hi)} after revocation, ${leak.leaking_probes ?? 0} leaking probes.`;
   }
-  return `Leak observed (${leak.leaking_probes ?? 0} leaking probes).`;
+  return `Leak observed, ${leak.leaking_probes ?? 0} leaking probes.`;
 }
 
 function fmt(v: number | null | undefined): string {

@@ -3,9 +3,10 @@ import { experimentsApi } from "../../services/experiments";
 import { resultsApi } from "../../services/results";
 import { Card } from "../../components/shared/Card";
 import { Empty, ErrorPanel, Loading } from "../../components/shared/States";
-import { VerdictBadge, MatchedExpectation } from "../../components/shared/VerdictBadge";
+import { VerdictBadge, MatchedExpectation, VERDICT_META } from "../../components/shared/VerdictBadge";
 import { ExposureIndicator } from "../../components/shared/ExposureIndicator";
 import { LeakCurve } from "../../components/results/LeakCurve";
+import { CHANNEL } from "../../components/results/DiagnosisCard";
 import { leakSummary } from "../../lib/leak";
 import { fmtTime, shortId, targetLabel } from "../../lib/format";
 import { href, navigate } from "../../lib/router";
@@ -46,7 +47,7 @@ export function ComparePage({ a, b }: { a?: string; b?: string }) {
                 <label className="form-inline">
                   Pick a run
                   <select value={id ?? ""} onChange={(e) => set(side, e.target.value)}>
-                    <option value="">Choose…</option>
+                    <option value="">Choose</option>
                     {finished.map((x) => (
                       <option key={x.run_id} value={x.run_id}>{optionLabel(x)}</option>
                     ))}
@@ -55,14 +56,14 @@ export function ComparePage({ a, b }: { a?: string; b?: string }) {
                 {!id ? <p className="muted">No run selected.</p> : state.error ? <ErrorPanel error={state.error} /> : !result || !run ? <Loading /> : (
                   <div className="compare-col">
                     <h3><a href={href("results", "probe", run.run_id)}>{targetLabel(run.target_id, run.profile)}</a></h3>
-                    <div className="small muted">{run.mode} · {fmtTime(run.started_at)}</div>
+                    <div className="small muted">{run.mode}, {fmtTime(run.started_at)}</div>
                     <div className="row gap wrap">
                       <VerdictBadge verdict={run.verdict} />
                       <ExposureIndicator level={run.exposure_level} claimable={result.claimable_levels} />
                       <MatchedExpectation value={run.matched_expectation} />
                     </div>
                     <p><strong>{leakSummary(result.leak, Number((run.configuration as { window_s?: number }).window_s))}</strong></p>
-                    <p className="small">Likely cause (hypothesis): {result.diagnosis?.cause ?? "none"}{result.diagnosis?.confidence ? ` · ${result.diagnosis.confidence} confidence` : ""}</p>
+                    <p className="small">Hypothesis: {result.diagnosis?.channel_class ? CHANNEL[result.diagnosis.channel_class] ?? result.diagnosis.cause : result.diagnosis?.cause ?? "none"}{result.diagnosis?.confidence ? `, ${result.diagnosis.confidence} confidence` : ""}</p>
                     <LeakCurve timeline={result.timeline} leak={result.leak} xMax={maxT} compact />
                   </div>
                 )}
@@ -76,5 +77,5 @@ export function ComparePage({ a, b }: { a?: string; b?: string }) {
 }
 
 function optionLabel(x: ProbeAudit): string {
-  return `${targetLabel(x.target_id, x.profile)} · ${x.verdict ?? "no verdict"} · ${shortId(x.run_id)} · ${fmtTime(x.started_at)}`;
+  return `${targetLabel(x.target_id, x.profile)}, ${x.verdict ? VERDICT_META[x.verdict].label : "no verdict"}, ${shortId(x.run_id)}, ${fmtTime(x.started_at)}`;
 }

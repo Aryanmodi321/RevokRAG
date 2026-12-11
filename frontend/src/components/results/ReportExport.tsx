@@ -21,7 +21,7 @@ export function ReportExport({ name, payload }: { name: string; payload: { run: 
   };
   return (
     <button className="btn btn-small" onClick={download}>
-      Export sanitized report (JSON)
+      Export report
     </button>
   );
 }
