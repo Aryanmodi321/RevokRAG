@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import type { ProbeAudit } from "../../types";
-import { Icon } from "../shared/Icon";
 
 const STEPS: Array<{ key: string; label: string; phases: string[] }> = [
   { key: "prepare", label: "Prepare", phases: ["starting", "preparing"] },
@@ -30,23 +29,23 @@ export function ProgressPanel({ run, windowS, outageCheck, startedAt }: { run?: 
           const state = idx < current ? "done" : idx === current ? "now" : "todo";
           return (
             <li key={s.key} className={`step step-${state}`}>
-              <Icon name={state === "done" ? "check" : state === "now" ? "spinner" : "clock"} size={12} /> {s.label}
+              {s.label}
             </li>
           );
         })}
       </ol>
       <div className="small">
         Elapsed {((now - startedAt) / 1000).toFixed(0)} s
-        {run?.progress && ` · ${run.progress.queries} probes sent`}
-        {phase === "probing" && sinceRevoke !== null && ` · ${Math.min(sinceRevoke, windowS).toFixed(0)} of ${windowS} s probing window`}
-        {run?.progress?.time_limit_reached && " · run time limit reached, finishing cleanup"}
+        {run?.progress && `, ${run.progress.queries} probes sent`}
+        {phase === "probing" && sinceRevoke !== null && `, ${Math.min(sinceRevoke, windowS).toFixed(0)} of ${windowS} s probing window`}
+        {run?.progress?.time_limit_reached && ", run time limit reached, finishing cleanup"}
       </div>
       {phase === "probing" && sinceRevoke !== null && (
         <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={windowS} aria-valuenow={Math.min(sinceRevoke, windowS)}>
           <span style={{ width: `${Math.min(100, (sinceRevoke / windowS) * 100)}%` }} />
         </div>
       )}
-      {!run && <p className="small muted">Waiting for the backend to report the run…</p>}
+      {!run && <p className="small muted">Waiting for the backend to report the run</p>}
     </div>
   );
 }

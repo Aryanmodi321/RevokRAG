@@ -5,7 +5,6 @@ import { ApiError } from "../../services/api";
 import { tokenStore, type TokenPersistence } from "../../lib/tokenStore";
 import { Card } from "../../components/shared/Card";
 import { ErrorPanel } from "../../components/shared/States";
-import { Icon } from "../../components/shared/Icon";
 
 export function SettingsPage() {
   const [token, setToken] = useState("");
@@ -29,52 +28,47 @@ export function SettingsPage() {
     <div className="page">
       <header className="page-head"><h1>Settings</h1></header>
       <Card title="API token">
-        <p className="small">
-          Paste the reader or operator token from the backend's <code>.env</code> (<code>REVOKRAG_READER_TOKEN</code> or{" "}
-          <code>REVOKRAG_OPERATOR_TOKEN</code>). The operator token is needed to start runs and change scenarios. The token
-          is sent only in the Authorization header and is never shown again.
-        </p>
+        <p className="small">Reader or operator token from backend .env. Never shown again.</p>
         <form onSubmit={save} className="form">
           <label>
             Token
-            <input type="password" autoComplete="off" spellCheck={false} value={token} onChange={(e) => setToken(e.target.value)} placeholder={stored ? "A token is saved. Enter a new one to replace it." : "Paste token"} />
+            <input type="password" autoComplete="off" spellCheck={false} value={token} onChange={(e) => setToken(e.target.value)} placeholder={stored ? "Saved, paste to replace" : "Paste token"} />
           </label>
           <fieldset className="row gap wrap">
             <legend className="small">Keep it</legend>
-            <label className="check"><input type="radio" name="persist" checked={persist === "session"} onChange={() => setPersist("session")} /> For this browser tab only</label>
-            <label className="check"><input type="radio" name="persist" checked={persist === "device"} onChange={() => setPersist("device")} /> On this device (survives restarts)</label>
+            <label className="check"><input type="radio" name="persist" checked={persist === "session"} onChange={() => setPersist("session")} /> This tab</label>
+            <label className="check"><input type="radio" name="persist" checked={persist === "device"} onChange={() => setPersist("device")} /> This device</label>
           </fieldset>
           <div className="row gap">
             <button className="btn btn-primary" type="submit" disabled={!token.trim()}>Save token</button>
-            {stored && <button className="btn" type="button" onClick={clear}>Remove saved token</button>}
+            {stored && <button className="btn" type="button" onClick={clear}>Remove</button>}
           </div>
         </form>
         <div className="small" aria-live="polite">
           {!stored ? (
-            <span className="muted">No token saved.</span>
+            <span>No token saved.</span>
           ) : session.loading ? (
-            "Checking token…"
+            "Checking token"
           ) : session.error ? (
             <ErrorPanel error={session.error} />
           ) : (
-            <span className="pill pill-ok"><Icon name="check" size={12} /> Token accepted · role: {session.data?.role} · saved {stored === "device" ? "on this device" : "for this tab"}</span>
+            <span className="pill pill-ok">Role: {session.data?.role}</span>
           )}
         </div>
       </Card>
       <Card title="Environment">
         <dl className="kv">
-          <dt>API base URL</dt><dd>{import.meta.env.VITE_API_URL || "Same origin (dev server proxies /api to the backend)"}</dd>
+          <dt>API base URL</dt><dd>{import.meta.env.VITE_API_URL || "Same origin"}</dd>
           <dt>Backend health</dt>
           <dd>
-            {health.error ? <ErrorPanel error={health.error} onRetry={health.reload} /> : !health.data ? "Checking…" : (
+            {health.error ? <ErrorPanel error={health.error} onRetry={health.reload} /> : !health.data ? "Checking" : (
               <span>
-                {health.data.status === "ok" ? <span className="pill pill-ok"><Icon name="check" size={12} /> ok</span> : <span className="pill pill-warn"><Icon name="plug" size={12} /> {health.data.status}</span>}{" "}
-                {Object.entries(health.data.components ?? {}).map(([k, v]) => `${k}: ${v}`).join(" · ")}
+                {health.data.status === "ok" ? <span className="pill pill-ok">ok</span> : <span className="pill pill-warn">{health.data.status}</span>}{" "}
+                {Object.entries(health.data.components ?? {}).map(([k, v]) => `${k}: ${v}`).join(", ")}
               </span>
             )}
           </dd>
         </dl>
-        <p className="small muted">Backend settings (database, tokens, run time limit) live in backend/.env. See the README.</p>
       </Card>
     </div>
   );

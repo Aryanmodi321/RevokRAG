@@ -10,7 +10,7 @@ const EVENT_LABEL: Record<string, string> = {
   fault_enabled: "Authorization outage switched on",
   revoked_during_outage: "Access revoked during the outage",
   fault_disabled: "Authorization outage switched off",
-  cleanup_reset: "Scenario reset (cleanup)",
+  cleanup_reset: "Scenario reset",
   probe_observation: "Probe",
   probe_lock_conflict: "Run lock conflict",
   probe_execution_failure: "Run failed",
@@ -79,7 +79,7 @@ export function EvidenceTimeline({ events }: { events: Evidence[] }) {
       <div className="row gap wrap" role="group" aria-label="Filter evidence">
         {(["key", "leaks", "all"] as const).map((f) => (
           <button key={f} className={`btn btn-small ${filter === f ? "btn-active" : ""}`} onClick={() => setFilter(f)}>
-            {f === "key" ? "Lifecycle and leaks" : f === "leaks" ? "Leaking probes only" : `All events (${events.length})`}
+            {f === "key" ? "Lifecycle and leaks" : f === "leaks" ? "Leaking probes only" : `All events, ${events.length}`}
           </button>
         ))}
       </div>
@@ -96,17 +96,17 @@ export function EvidenceTimeline({ events }: { events: Evidence[] }) {
             return (
               <li key={e.event_id} className={`tl-item ${bad ? "tl-bad" : ""} ${failed ? "tl-infra" : ""}`}>
                 <button className="tl-head" onClick={() => setOpen(isOpen ? null : e.event_seq)} aria-expanded={isOpen}>
-                  <span className="tl-seq">#{e.event_seq}</span>
+                  <span className="tl-seq">{e.event_seq}</span>
                   <span className="tl-title">
                     {EVENT_LABEL[e.event_type] ?? e.event_type}
                     {obs && (
                       <>
-                        {" "}· {obs.role === "victim" ? "revoked user" : "control"} · {obs.kind} · {obs.phase}
-                        {obs.t_s !== null && obs.t_s !== undefined && ` · ${obs.t_s.toFixed(2)} s`}
-                        {" "}· level {obs.level}
+                        , {obs.role === "victim" ? "revoked user" : "control"}, {obs.kind}, {obs.phase}
+                        {obs.t_s !== null && obs.t_s !== undefined && `, ${obs.t_s.toFixed(2)} s`}
+                        , level {obs.level}
                       </>
                     )}
-                    {e.test_case && !obs && e.event_type === "target_evaluated" && ` · ${e.target_id} · ${e.cache_mode} · ${e.test_case}`}
+                    {e.test_case && !obs && e.event_type === "target_evaluated" && `, ${e.target_id}, ${e.cache_mode}, ${e.test_case}`}
                   </span>
                   <span className="tl-prov">
                     {obs ? <ProvenanceTag origin="auditor_derived" /> : <ProvenanceTag origin="auditor_measured" />}
@@ -133,11 +133,11 @@ function ObservationDetail({ obs }: { obs: ProbeObservation }) {
       <dt>Classification</dt><dd>{pointState(obs).replace(/_/g, " ")}</dd>
       <dt>Canary detected</dt><dd><EvidenceValueView value={obs.canary_detected.value} origin={obs.canary_detected.origin} /></dd>
       <dt>Denied</dt><dd><EvidenceValueView value={obs.denied.value} origin={obs.denied.origin} /></dd>
-      <dt>Cache hit (trace)</dt><dd><EvidenceValueView value={obs.trace_cache_hit.value} origin={obs.trace_cache_hit.origin} /></dd>
-      <dt>Protected doc retrieved (L1)</dt><dd><EvidenceValueView value={obs.trace_candidate_protected.value} origin={obs.trace_candidate_protected.origin} /></dd>
-      <dt>Protected doc in context (L2)</dt><dd><EvidenceValueView value={obs.trace_context_protected.value} origin={obs.trace_context_protected.origin} /></dd>
+      <dt>Cache hit</dt><dd><EvidenceValueView value={obs.trace_cache_hit.value} origin={obs.trace_cache_hit.origin} /></dd>
+      <dt>Retrieved, L1</dt><dd><EvidenceValueView value={obs.trace_candidate_protected.value} origin={obs.trace_candidate_protected.origin} /></dd>
+      <dt>In context, L2</dt><dd><EvidenceValueView value={obs.trace_context_protected.value} origin={obs.trace_context_protected.origin} /></dd>
       <dt>Latency</dt><dd>{fmtMs(obs.latency_ms.value)} <ProvenanceTag origin={obs.latency_ms.origin} /></dd>
-      <dt>Answer (sanitized)</dt>
+      <dt>Answer</dt>
       {/* Rendered as text: React escapes it. Never injected as HTML. */}
       <dd className="answer">{obs.answer_sanitized ?? <span className="muted">unavailable</span>}</dd>
       {obs.error && (<><dt>Error</dt><dd>{obs.error}</dd></>)}

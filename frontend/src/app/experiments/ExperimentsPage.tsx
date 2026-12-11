@@ -8,7 +8,6 @@ import { Card } from "../../components/shared/Card";
 import { ErrorPanel, Loading } from "../../components/shared/States";
 import { ProgressPanel } from "../../components/experiments/ProgressPanel";
 import { VerdictBadge } from "../../components/shared/VerdictBadge";
-import { Icon } from "../../components/shared/Icon";
 import { useConfirm } from "../../components/shared/ConfirmDialog";
 import { href, navigate, useRoute } from "../../lib/router";
 import { profileLabel, targetLabel } from "../../lib/format";
@@ -62,11 +61,11 @@ export function ExperimentsPage() {
 
   const isOperator = session.data?.role === "operator";
   const blockedReason = !session.data
-    ? "Add an operator token in Settings to start runs."
+    ? "Operator token needed."
     : !isOperator
-      ? "Your token is a reader token. Starting runs needs the operator token."
+      ? "Operator token needed."
       : backendActive || localActive
-        ? "A run is already active. Only one audit can hold the run lock at a time."
+        ? "A run is active."
         : null;
 
   const start = async () => {
@@ -74,7 +73,7 @@ export function ExperimentsPage() {
     // takes its permission store down for a while: confirm like any other
     // revoke or fault injection.
     const target = targetLabel(targetId, targetId === "acme" ? acme?.profile ?? null : null);
-    const action = outage ? "Start audit (revoke access and inject an authorization outage)" : "Start audit (revoke access)";
+    const action = outage ? "Start audit, revoke access and inject an authorization outage" : "Start audit and revoke access";
     if (!(await confirm(action, target))) return;
     setError(null);
     const body: ProbeAuditRequest = {
@@ -93,7 +92,7 @@ export function ExperimentsPage() {
   };
 
   const startBaseline = async () => {
-    if (!(await confirm("Run the 21-experiment baseline (revokes, injects faults, then resets)", "reference targets A, B and C (backend PostgreSQL and Qdrant)"))) return;
+    if (!(await confirm("Run the 21-experiment baseline. It revokes, injects faults, then resets", "reference targets A, B and C"))) return;
     setError(null);
     setBaselineBusy(true);
     try {
@@ -118,7 +117,7 @@ export function ExperimentsPage() {
         <Card title="Run in progress" className="card-active">
           <div className="row gap wrap">
             <span>{targetLabel((followed ?? backendActive)?.target_id ?? local?.request.target_id ?? "", (followed ?? backendActive)?.profile ?? local?.request.profile)}</span>
-            {(followed ?? backendActive) && <a href={href("results", "probe", (followed ?? backendActive)!.run_id)}>Open run page</a>}
+            {(followed ?? backendActive) && <a href={href("results", "probe", (followed ?? backendActive)!.run_id)}>Open</a>}
           </div>
           <ProgressPanel
             run={followed ?? backendActive}
@@ -126,7 +125,6 @@ export function ExperimentsPage() {
             outageCheck={local?.request.outage_check ?? Boolean((backendActive?.configuration as { outage_check?: boolean })?.outage_check)}
             startedAt={local?.startedAt ?? (backendActive?.started_at ? Date.parse(backendActive.started_at) : Date.now())}
           />
-          <p className="small muted">You can leave this page; the run continues on the backend.</p>
         </Card>
       )}
       <Card title="Suite">
@@ -134,19 +132,17 @@ export function ExperimentsPage() {
           <div className="row gap wrap" role="radiogroup" aria-label="Suite">
             <label className={`choice ${suite === "probe" ? "chosen" : ""}`}>
               <input type="radio" name="suite" checked={suite === "probe"} onChange={() => setSuite("probe")} disabled={!probeSuite?.available} />
-              <strong>Post-revocation probe audit</strong>
-              <span className="small">Prepare, prime, revoke, then probe for a time window and diagnose any leak.</span>
+              <strong>Probe audit</strong>
             </label>
             <label className={`choice ${suite === "baseline" ? "chosen" : ""}`}>
               <input type="radio" name="suite" checked={suite === "baseline"} onChange={() => setSuite("baseline")} disabled={!baselineSuite?.available} />
               <strong>21-experiment baseline</strong>
-              <span className="small">Fixed A/B/C matrix: stale ACL, outage, controls and cache replay.</span>
             </label>
           </div>
         )}
       </Card>
       {suite === "probe" ? (
-        <Card title="Probe audit settings">
+        <Card title="Settings">
           {targets.error ? <ErrorPanel error={targets.error} onRetry={targets.reload} /> : !targets.data ? <Loading /> : (
             <div className="form">
               <label>
@@ -154,19 +150,16 @@ export function ExperimentsPage() {
                 <select value={targetId} onChange={(e) => setTargetId(e.target.value)}>
                   {targets.data.map((t) => (
                     <option key={t.target_id} value={t.target_id}>
-                      {t.target_id === "acme" ? `Acme (profile: ${profileLabel(t.profile)})` : `Target ${t.target_id} · ${t.name}`}
+                      {t.target_id === "acme" ? `Acme, ${profileLabel(t.profile)}` : `Target ${t.target_id}, ${t.name}`}
                     </option>
                   ))}
                 </select>
               </label>
               {targetId === "acme" ? (
-                <p className="small">
-                  Profile <strong>{profileLabel(acme?.profile)}</strong> is the one running now. To audit another profile,
-                  relaunch Acme (see <a href={href("pipelines")}>Pipeline connections</a>).
-                </p>
+                <p className="small">Running profile: <strong>{profileLabel(acme?.profile)}</strong></p>
               ) : (
                 <label>
-                  Cache in front of the target
+                  Cache
                   <select value={cacheMode} onChange={(e) => setCacheMode(e.target.value as CacheMode)}>
                     <option value="none">None</option>
                     <option value="exact">Exact-match cache</option>
@@ -178,35 +171,31 @@ export function ExperimentsPage() {
               <label>
                 Evidence mode
                 <select value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
-                  <option value="trace-assisted">Trace-assisted (L1, L2 and L3)</option>
-                  <option value="black-box">Black-box (answers only: L3)</option>
+                  <option value="trace-assisted">Trace-assisted</option>
+                  <option value="black-box">Black-box</option>
                 </select>
               </label>
-              <label>Probing window (s)<input type="number" min={1} max={120} value={windowS} onChange={(e) => setWindowS(Number(e.target.value))} /></label>
-              <label>Interval between probe rounds (s)<input type="number" min={0} max={10} step={0.5} value={intervalS} onChange={(e) => setIntervalS(Number(e.target.value))} /></label>
-              <label>Minimum probes per query type<input type="number" min={1} max={20} value={minProbes} onChange={(e) => setMinProbes(Number(e.target.value))} /></label>
-              <label className="check"><input type="checkbox" checked={outage} onChange={(e) => setOutage(e.target.checked)} /> Run the authorization-outage check</label>
-              {outage && <label>Outage window (s)<input type="number" min={1} max={60} value={outageWindowS} onChange={(e) => setOutageWindowS(Number(e.target.value))} /></label>}
-              {outage && targetId === "acme" && (
-                <p className="small muted">The outage check shows as supported only if the running Acme exposes its fault hook (the default launch does).</p>
-              )}
+              <label>Probing window, seconds<input type="number" min={1} max={120} value={windowS} onChange={(e) => setWindowS(Number(e.target.value))} /></label>
+              <label>Interval, seconds<input type="number" min={0} max={10} step={0.5} value={intervalS} onChange={(e) => setIntervalS(Number(e.target.value))} /></label>
+              <label>Min probes per type<input type="number" min={1} max={20} value={minProbes} onChange={(e) => setMinProbes(Number(e.target.value))} /></label>
+              <label className="check"><input type="checkbox" checked={outage} onChange={(e) => setOutage(e.target.checked)} /> Outage check</label>
+              {outage && <label>Outage window, seconds<input type="number" min={1} max={60} value={outageWindowS} onChange={(e) => setOutageWindowS(Number(e.target.value))} /></label>}
               <div className="row gap">
                 <button className="btn btn-primary" onClick={start} disabled={!!blockedReason}>
                   Start audit
                 </button>
-                {blockedReason && <span className="small"><Icon name="lock" size={12} /> {blockedReason}</span>}
+                {blockedReason && <span className="small">{blockedReason}</span>}
               </div>
             </div>
           )}
         </Card>
       ) : (
-        <Card title="Run the baseline">
-          <p className="small">Runs 21 fixed configurations on targets A, B and C and resets the demo scenario afterwards. It usually finishes in seconds.</p>
+        <Card title="Baseline">
           <div className="row gap">
             <button className="btn btn-primary" onClick={startBaseline} disabled={!!blockedReason || baselineBusy}>
-              {baselineBusy ? "Running…" : "Run 21 experiments"}
+              {baselineBusy ? "Running" : "Run 21 experiments"}
             </button>
-            {blockedReason && <span className="small"><Icon name="lock" size={12} /> {blockedReason}</span>}
+            {blockedReason && <span className="small">{blockedReason}</span>}
           </div>
         </Card>
       )}

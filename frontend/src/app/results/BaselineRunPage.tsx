@@ -27,7 +27,7 @@ export function BaselineRunPage({ runId }: { runId: string }) {
     <div className="page">
       <header className="page-head">
         <div>
-          <div className="eyebrow"><a href={href("results")}>Results</a> / baseline {shortId(runId)}</div>
+          <div className="eyebrow"><a href={href("results")}>Results</a>, baseline {shortId(runId)}</div>
           <h1>21-experiment baseline</h1>
           <div className="row gap small"><RunStatus status={run.data.status} /> <span>{run.data.result_count} of {run.data.expected_result_count} results</span> <span>Finished {fmtTime(run.data.finished_at)}</span></div>
         </div>
@@ -100,9 +100,9 @@ function ResultRow({ row, open, toggle }: { row: Result; open: boolean; toggle: 
               <dt>Context documents</dt><dd><EvidenceValueView value={ev.context_ids?.length} origin={ev.provenance?.context_ids?.status} /></dd>
               <dt>Trace IDs</dt><dd><EvidenceValueView value={ev.trace_ids?.length} origin={ev.provenance?.trace_ids?.status} /> {ev.provenance?.trace_ids?.reason && <span className="muted small">{ev.provenance.trace_ids.reason}</span>}</dd>
               <dt>Latency</dt><dd>{fmtMs(ev.timings_ms?.query_total)}</dd>
-              <dt>Answer (sanitized)</dt><dd className="answer">{String((row.result_data as { answer?: string | null }).answer ?? "none (denied)")}</dd>
+              <dt>Answer</dt><dd className="answer">{String((row.result_data as { answer?: string | null }).answer ?? "none, denied")}</dd>
               <dt>Trace stages</dt>
-              <dd>{((row.result_data as { trace?: Array<{ stage: string }> }).trace ?? []).map((t) => t.stage.replace(/_/g, " ")).join(" → ") || "unavailable"}</dd>
+              <dd>{((row.result_data as { trace?: Array<{ stage: string }> }).trace ?? []).map((t) => t.stage.replace(/_/g, " ")).join(" to ") || "unavailable"}</dd>
             </dl>
           </td>
         </tr>

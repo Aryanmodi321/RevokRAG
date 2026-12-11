@@ -32,9 +32,9 @@ export function DashboardPage() {
         <Card className="card-active">
           <div className="row gap wrap">
             <RunStatus status={active.status} progress={active.progress} />
-            <span>{targetLabel(active.target_id, active.profile)} · {active.mode}</span>
+            <span>{targetLabel(active.target_id, active.profile)}, {active.mode}</span>
             {active.progress && <span className="muted">{active.progress.queries} probes sent</span>}
-            <a href={href("results", "probe", active.run_id)}>Follow this run</a>
+            <a href={href("results", "probe", active.run_id)}>Open</a>
           </div>
         </Card>
       )}
@@ -45,7 +45,7 @@ export function DashboardPage() {
               <div className="stats">
                 <Stat label="Audits" value={probeMetrics.data.total_runs} />
                 <Stat label="Security failures" value={probeMetrics.data.verdict_distribution.security_failure ?? 0} />
-                <Stat label="Secure" value={probeMetrics.data.verdict_distribution.secure ?? 0} sub="within each run's scope" />
+                <Stat label="Secure in scope" value={probeMetrics.data.verdict_distribution.secure ?? 0} />
               </div>
               <DistributionBars
                 title="Verdicts"
@@ -58,22 +58,21 @@ export function DashboardPage() {
             </>
           )}
         </Card>
-        <Card title="A/B/C baseline (all runs)">
+        <Card title="All runs">
           {metrics.error ? <ErrorPanel error={metrics.error} /> : !metrics.data ? <Loading /> : (
             <>
               <div className="stats">
-                <Stat label="Runs" value={metrics.data.total_runs} sub="includes probe audits" />
+                <Stat label="All runs" value={metrics.data.total_runs} />
                 <Stat label="Failing runs" value={metrics.data.security_failure_runs} />
                 <Stat label="Infrastructure failures" value={metrics.data.infrastructure_failure_runs} />
               </div>
-              <p className="small muted">A run counts as failing if any of its results is a security failure.</p>
             </>
           )}
         </Card>
       </div>
       <Card title="Recent probe audits" actions={<a href={href("results")}>All results</a>}>
         {audits.loading && !audits.data ? <Loading /> : (audits.data ?? []).length === 0 ? (
-          <Empty>No audits yet. <a href={href("experiments")}>Start one</a>.</Empty>
+          <Empty>No audits yet.</Empty>
         ) : (
           <table className="table">
             <thead><tr><th>Run</th><th>Pipeline</th><th>Mode</th><th>Status</th><th>Verdict</th><th>Exposure</th><th>Started</th></tr></thead>

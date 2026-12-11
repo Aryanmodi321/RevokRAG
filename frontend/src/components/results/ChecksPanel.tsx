@@ -2,12 +2,12 @@ import type { CheckResult, Verdict } from "../../types";
 import { VerdictBadge } from "../shared/VerdictBadge";
 
 const NAMES: Record<string, string> = {
-  authz_outage: "Authorization-outage check",
+  authz_outage: "Outage check",
 };
 
 export function ChecksPanel({ checks }: { checks: Record<string, CheckResult> | undefined }) {
   const entries = Object.entries(checks ?? {});
-  if (entries.length === 0) return <p className="muted">No additional checks were requested.</p>;
+  if (entries.length === 0) return <p>No checks run.</p>;
   return (
     <ul className="checks">
       {entries.map(([key, check]) => (
