@@ -18,6 +18,13 @@ def test_battery_lock_acquires_and_releases():
         pass
 
 
+def test_battery_owner_can_use_explicit_internal_operation_guard():
+    lock = RunLock()
+    with lock.battery():
+        with lock.operation(battery_owner=True):
+            pass
+
+
 def test_operation_conflicts_with_battery_running_in_another_thread():
     lock = RunLock()
     started = Event()
@@ -55,4 +62,7 @@ def test_fastapi_maps_operation_conflict_to_http_409():
     response = TestClient(test_app).get("/conflict")
 
     assert response.status_code == 409
-    assert response.json() == {"detail": "battery is running"}
+    assert response.json() == {
+        "detail": "Operation conflicts with a running battery",
+        "code": "conflict",
+    }

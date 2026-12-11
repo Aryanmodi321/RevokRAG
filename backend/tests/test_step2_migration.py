@@ -1,7 +1,8 @@
 import os
+import uuid
 
 import pytest
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
@@ -10,10 +11,6 @@ from sqlalchemy.orm import Session
 MIGRATION_URL = os.environ.get("TEST_MIGRATION_DATABASE_URL")
 
 
-@pytest.mark.skipif(
-    MIGRATION_URL is None,
-    reason="TEST_MIGRATION_DATABASE_URL must point to a dedicated empty PostgreSQL database",
-)
 def test_initial_migration_from_an_empty_postgres_database(monkeypatch):
     from alembic import command
     from alembic.autogenerate import compare_metadata
@@ -23,24 +20,23 @@ def test_initial_migration_from_an_empty_postgres_database(monkeypatch):
     import app.models  # noqa: F401 - register model metadata
     from app.models import Document, Permission, User
 
-    url = make_url(MIGRATION_URL)
-    engine = create_engine(url)
-    try:
-        with engine.connect() as connection:
-            existing = set(inspect(connection).get_table_names())
-        if existing:
-            pytest.skip(
-                "Migration database is not empty; refusing to alter an existing database: "
-                + ", ".join(sorted(existing))
-            )
-    finally:
-        engine.dispose()
+    if not MIGRATION_URL:
+        pytest.fail("TEST_MIGRATION_DATABASE_URL was not loaded before test collection")
 
-    monkeypatch.setenv("ALEMBIC_DATABASE_URL", url.render_as_string(hide_password=False))
-    command.upgrade(Config("alembic.ini"), "head")
-    engine = create_engine(url)
+    url = make_url(MIGRATION_URL)
+    schema = "revokrag_migration_test_" + uuid.uuid4().hex[:12]
+    admin_engine = create_engine(url)
+    isolated_engine = None
+    created = False
     try:
-        with engine.connect() as connection:
+        with admin_engine.begin() as connection:
+            connection.execute(text(f'CREATE SCHEMA "{schema}"'))
+        created = True
+        isolated_url = url.update_query_dict({"options": f"-csearch_path={schema}"})
+        monkeypatch.setenv("ALEMBIC_DATABASE_URL", isolated_url.render_as_string(hide_password=False))
+        command.upgrade(Config("alembic.ini"), "head")
+        isolated_engine = create_engine(isolated_url)
+        with isolated_engine.connect() as connection:
             table_names = set(inspect(connection).get_table_names())
             assert {
                 "alembic_version",
@@ -69,4 +65,9 @@ def test_initial_migration_from_an_empty_postgres_database(monkeypatch):
                     session.commit()
                 session.rollback()
     finally:
-        engine.dispose()
+        if isolated_engine is not None:
+            isolated_engine.dispose()
+        if created:
+            with admin_engine.begin() as connection:
+                connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
+        admin_engine.dispose()

@@ -16,6 +16,7 @@ Synthetic data and isolated test deployments only.
 from __future__ import annotations
 
 import argparse
+import getpass
 import os
 import secrets
 import signal
@@ -54,18 +55,34 @@ def wait_port(port: int, procs, timeout: float = 120) -> None:
 
 
 def start_stack(profile: str, app_port: int, shim_port: int, *, traces: bool = False, faults: bool = True,
-                admin_token: str | None = None, shim_token: str | None = None, quiet: bool = True):
+                admin_token: str | None = None, shim_token: str | None = None, quiet: bool = True,
+                data_dir: Path | None = None):
     """Start app + shim. Returns (procs, shim_url, shim_token). Caller stops the procs."""
     if profile not in PROFILES:
         raise SystemExit(f"unknown profile {profile!r}; choose from {', '.join(PROFILES)}")
     admin = admin_token or os.environ.get("ACME_ADMIN_TOKEN") or secrets.token_urlsafe(24)
     shim_tok = shim_token or os.environ.get("SHIM_TOKEN") or secrets.token_urlsafe(24)
-    base = {k: v for k, v in os.environ.items() if not k.startswith(("ACME_", "SHIM_"))}
-    app_env = {**base, **PROFILES[profile], "ACME_ADMIN_TOKEN": admin,
+    root_data = (data_dir or (HERE / "data" / profile)).resolve()
+    app_data, shim_data = root_data / "acme", root_data / "shim"
+    app_data.mkdir(parents=True, exist_ok=True)
+    shim_data.mkdir(parents=True, exist_ok=True)
+    sensitive_prefixes = ("ACME_", "SHIM_", "REVOKRAG_", "POSTGRES_", "TEST_", "AWS_", "AZURE_", "GOOGLE_")
+    sensitive_names = {"OPENAI_API_KEY", "GH_TOKEN", "GITHUB_TOKEN"}
+    base = {
+        k: v for k, v in os.environ.items()
+        if not k.upper().startswith(sensitive_prefixes) and k.upper() not in sensitive_names
+    }
+    app_env = {**base, **PROFILES[profile], "ACME_ADMIN_TOKEN": admin, "ACME_PROFILE": profile,
+               "ACME_DATA_DIR": str(app_data),
                "ACME_DEBUG_TRACES": "1" if traces else "0", "ACME_ENABLE_FAULTS": "1" if faults else "0"}
+    shared_model_cache = os.environ.get("ACME_MODEL_CACHE_DIR")
+    if shared_model_cache:
+        app_env["ACME_MODEL_CACHE_DIR"] = str(Path(shared_model_cache).resolve())
     shim_env = {**base, "ACME_URL": f"http://127.0.0.1:{app_port}", "ACME_ADMIN_TOKEN": admin,
-                "SHIM_TOKEN": shim_tok}
-    uv = [sys.executable, "-m", "uvicorn", "--host", "127.0.0.1", "--log-level", "warning"]
+                "SHIM_TOKEN": shim_tok, "SHIM_DATA_DIR": str(shim_data)}
+    target_python = HERE / ".venv" / "Scripts" / "python.exe"
+    python = str(target_python) if target_python.exists() else sys.executable
+    uv = [python, "-m", "uvicorn", "--host", "127.0.0.1", "--log-level", "warning"]
     out = subprocess.DEVNULL if quiet else None
     procs = [subprocess.Popen(uv + ["acme_rag.app:app", "--port", str(app_port)], cwd=HERE, env=app_env,
                               stdout=out),
@@ -93,9 +110,20 @@ def stop(procs) -> None:
 
 
 def write_registration(path: Path, url: str, token: str, profile: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
         f.write(f"REVOKRAG_ACME_URL={url}\nREVOKRAG_ACME_TOKEN={token}\nREVOKRAG_ACME_PROFILE={profile}\n")
+    if os.name == "nt":
+        # CRT file modes do not create a private Windows DACL. Remove inherited
+        # grants and permit only the current account to read/write the token.
+        account = os.environ.get("USERDOMAIN", "")
+        username = getpass.getuser()
+        principal = f"{account}\\{username}" if account else username
+        subprocess.run(["icacls", str(path), "/inheritance:r"], check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["icacls", str(path), "/grant:r", f"{principal}:(F)"], check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def main():
@@ -106,9 +134,10 @@ def main():
     ap.add_argument("--traces", action="store_true", help="expose debug traces (trace-assisted mode)")
     ap.add_argument("--no-faults", action="store_true", help="do not expose the outage fault hook")
     ap.add_argument("--env-file", default=str(HERE / ".acme-shim.env"))
+    ap.add_argument("--data-dir", default=None, help="persistent isolated data root (defaults to data/<profile>)")
     a = ap.parse_args()
     procs, url, tok = start_stack(a.profile, a.app_port, a.shim_port, traces=a.traces, faults=not a.no_faults,
-                                  quiet=False)
+                                  quiet=False, data_dir=Path(a.data_dir) if a.data_dir else None)
     write_registration(Path(a.env_file), url, tok, a.profile)
     print(f"Acme ({a.profile}) on 127.0.0.1:{a.app_port}; shim on {url}. "
           f"Registration (URL and token) written to {a.env_file}. Ctrl-C to stop.", flush=True)

@@ -1,0 +1,5 @@
+data/
+.venv/
+.acme-shim.env
+__pycache__/
+.pytest_cache/

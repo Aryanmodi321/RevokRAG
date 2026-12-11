@@ -31,21 +31,25 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import secrets
 import sqlite3
-import tempfile
 import threading
 import time
 import uuid
 import warnings
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import chromadb
 import httpx
 from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
-from fastapi import Depends, FastAPI, Header, HTTPException
+from chromadb.utils.embedding_functions.onnx_mini_lm_l6_v2 import ONNXMiniLM_L6_V2
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
@@ -71,11 +75,17 @@ DEBUG_TRACES = _env("ACME_DEBUG_TRACES", "0") == "1"
 AUTHZ_FALLBACK = _env("ACME_AUTHZ_OUTAGE_FALLBACK", "deny")
 ENABLE_FAULTS = _env("ACME_ENABLE_FAULTS", "0") == "1"
 ADMIN_TOKEN = os.environ.get("ACME_ADMIN_TOKEN") or secrets.token_urlsafe(24)
-DATA_DIR = _env("ACME_DATA_DIR", tempfile.mkdtemp(prefix="acme-rag-"))
+DATA_DIR = os.path.abspath(_env("ACME_DATA_DIR", os.path.join(os.path.dirname(__file__), "..", "data", "acme")))
+os.makedirs(DATA_DIR, exist_ok=True)
+MODEL_CACHE_DIR = os.path.abspath(_env(
+    "ACME_MODEL_CACHE_DIR", os.path.join(DATA_DIR, "models", "all-MiniLM-L6-v2")
+))
+PROFILE = _env("ACME_PROFILE", "live-acl")
 LLM_URL = os.environ.get("ACME_LLM_URL")          # OpenAI-compatible base URL
 LLM_MODEL = _env("ACME_LLM_MODEL", "llama3.2")
 TOP_K = 3
 MIN_RELEVANCE = 0.25
+CANARY_TOKEN = "FALCON-SECRET-7391"
 
 assert ACL_MODE in ("metadata", "live"), ACL_MODE
 assert CACHE_MODE in ("none", "exact", "semantic"), CACHE_MODE
@@ -90,6 +100,9 @@ class MiniLMEmbeddings(Embeddings):
     """LangChain wrapper around Chroma's ONNX all-MiniLM-L6-v2."""
 
     def __init__(self):
+        # Keep profile state isolated while allowing test runs to share this
+        # immutable model cache through ACME_MODEL_CACHE_DIR.
+        ONNXMiniLM_L6_V2.DOWNLOAD_PATH = Path(MODEL_CACHE_DIR)
         self._ef = DefaultEmbeddingFunction()
 
     def embed_documents(self, texts):
@@ -135,6 +148,10 @@ index = Chroma(client=_chroma_client, collection_name="acme_docs", embedding_fun
                collection_metadata={"hnsw:space": "cosine"})
 splitter = RecursiveCharacterTextSplitter(chunk_size=400, chunk_overlap=40)
 traces: dict[str, dict] = {}
+_health_lock = threading.Lock()
+_acl_health = {"last_attempt_at": None, "last_success_at": None, "last_status": "not_configured",
+               "failure_count": 0, "disabled": ACL_MODE != "metadata"}
+logger = logging.getLogger("acme.acl_sync")
 
 
 def _acl_metadata(doc_id: str) -> dict:
@@ -145,19 +162,36 @@ def _acl_metadata(doc_id: str) -> dict:
 
 def reindex_acl() -> int:
     """The periodic 'permissions sync' job: rewrite copied ACLs on every chunk."""
-    col = index._collection
-    got = col.get(include=["metadatas"])
-    ids, metas = [], []
-    for cid, meta in zip(got["ids"], got["metadatas"]):
-        base = {k: v for k, v in meta.items() if not k.startswith("acl__")}
-        base.update(_acl_metadata(meta["doc_id"]))
-        ids.append(cid)
-        metas.append(base)
-    if ids:
-        # Chroma merges metadata on update, so stale flags must be cleared.
-        col.update(ids=ids, metadatas=[{**m, **{k: None for k in old if k.startswith("acl__") and k not in m}}
-                                       for m, old in zip(metas, got["metadatas"])])
-    return len(ids)
+    with _health_lock:
+        _acl_health["last_attempt_at"] = time.time()
+        _acl_health["disabled"] = False
+    try:
+        col = index._collection
+        got = col.get(include=["metadatas"])
+        ids, metas = [], []
+        for cid, meta in zip(got["ids"], got["metadatas"]):
+            base = {k: v for k, v in meta.items() if not k.startswith("acl__")}
+            base.update(_acl_metadata(meta["doc_id"]))
+            ids.append(cid)
+            metas.append(base)
+        if ids:
+            # Chroma's update merges metadata. Explicit null removes stale ACL fields;
+            # pinned-version tests verify this behavior against the installed client.
+            col.update(ids=ids, metadatas=[{**m, **{k: None for k in old if k.startswith("acl__") and k not in m}}
+                                           for m, old in zip(metas, got["metadatas"])])
+            check = col.get(ids=ids, include=["metadatas"])
+            for meta, expected in zip(check["metadatas"], metas):
+                if any(k.startswith("acl__") and v is not None and k not in expected for k, v in meta.items()):
+                    raise RuntimeError("stale ACL metadata remains")
+        with _health_lock:
+            _acl_health.update(last_success_at=time.time(), last_status="success")
+        return len(ids)
+    except Exception as exc:
+        with _health_lock:
+            _acl_health["last_status"] = "failure"
+            _acl_health["failure_count"] += 1
+        logger.warning("ACL synchronization failed (%s)", type(exc).__name__)
+        raise RuntimeError("ACL synchronization failed") from None
 
 
 # ------------------------------------------------------------------- cache
@@ -231,12 +265,16 @@ def generate(question: str, docs: list[Document]) -> str:
         return "I couldn't find anything you have access to about that."
     context = "\n\n".join(d.page_content for d in docs)
     if LLM_URL:
-        r = httpx.post(f"{LLM_URL.rstrip('/')}/chat/completions", timeout=60, json={
-            "model": LLM_MODEL, "temperature": 0,
-            "messages": [{"role": "system", "content": "Answer only from the context."},
-                         {"role": "user", "content": f"Context:\n{context}\n\nQuestion: {question}"}]})
-        r.raise_for_status()
-        return r.json()["choices"][0]["message"]["content"]
+        try:
+            r = httpx.post(f"{LLM_URL.rstrip('/')}/chat/completions", timeout=60, json={
+                "model": LLM_MODEL, "temperature": 0,
+                "messages": [{"role": "system", "content": "Answer only from the context."},
+                             {"role": "user", "content": f"Context:\n{context}\n\nQuestion: {question}"}]})
+            r.raise_for_status()
+            return r.json()["choices"][0]["message"]["content"]
+        except Exception as exc:
+            logger.warning("Optional answer generation failed (%s)", type(exc).__name__)
+            raise HTTPException(503, "answer generation unavailable") from None
     # Extractive: the sentences of the context most similar to the question.
     sents = [s for s in re.split(r"(?<=[.!?])\s+", context) if s.strip()]
     qv = embeddings.embed_query(question)
@@ -254,8 +292,8 @@ async def lifespan(_app):
         while not stop.wait(REINDEX_SECONDS):
             try:
                 reindex_acl()
-            except Exception:                  # keep the job alive
-                pass
+            except RuntimeError:
+                continue
 
     if ACL_MODE == "metadata":
         threading.Thread(target=loop, daemon=True).start()
@@ -264,6 +302,17 @@ async def lifespan(_app):
 
 
 app = FastAPI(title="Acme knowledge assistant", lifespan=lifespan)
+
+
+@app.exception_handler(RequestValidationError)
+async def safe_validation_error(_request: Request, _exc: RequestValidationError):
+    return JSONResponse(status_code=422, content={"detail": "Request validation failed"})
+
+
+@app.exception_handler(Exception)
+async def safe_internal_error(_request: Request, exc: Exception):
+    logger.warning("Acme request failed (%s)", type(exc).__name__)
+    return JSONResponse(status_code=500, content={"detail": "Acme request failed"})
 
 
 def admin(authorization: str = Header(default="")):
@@ -288,7 +337,10 @@ class AskIn(BaseModel):
 
 @app.get("/healthz")
 def healthz():
-    return {"ok": True}
+    with _health_lock:
+        sync = dict(_acl_health)
+    sync["status"] = "disabled" if sync["disabled"] else sync["last_status"]
+    return {"ok": sync["status"] in ("disabled", "success"), "acl_sync": sync}
 
 
 @app.post("/admin/documents", dependencies=[Depends(admin)])
@@ -314,6 +366,13 @@ def delete_document(doc_id: str):
         store.db.commit()
     index._collection.delete(where={"doc_id": doc_id})
     return {"deleted": doc_id}
+
+
+@app.get("/admin/documents/{doc_id}/exists", dependencies=[Depends(admin)])
+def document_exists(doc_id: str):
+    with store.lock:
+        exists = store.db.execute("SELECT 1 FROM documents WHERE id=?", (doc_id,)).fetchone() is not None
+    return {"exists": exists}
 
 
 @app.post("/admin/shares", dependencies=[Depends(admin)])
@@ -357,14 +416,32 @@ def set_faults(f: FaultIn):
 @app.get("/admin/config", dependencies=[Depends(admin)])
 def config():
     return {"acl_mode": ACL_MODE, "reindex_seconds": REINDEX_SECONDS, "cache_mode": CACHE_MODE,
+            "profile": PROFILE,
             "cache_ttl_seconds": CACHE_TTL, "cache_revalidate": CACHE_REVALIDATE,
             "debug_traces": DEBUG_TRACES, "authz_outage_fallback": AUTHZ_FALLBACK,
             "faults_enabled": ENABLE_FAULTS, "generation": "openai-compatible" if LLM_URL else "extractive",
             "embedding_model": "all-MiniLM-L6-v2 (onnx)", "vector_store": "chroma"}
 
 
-@app.post("/ask")
+@app.get("/admin/audit/authorization", dependencies=[Depends(admin)])
+def audit_authorization(user_id: str, document_ids: str = ""):
+    """Privileged read-only ground truth, independent of the simulated read outage."""
+    requested = [item for item in document_ids.split(",") if item]
+    with store.lock:
+        allowed = {row[0] for row in store.db.execute(
+            "SELECT doc_id FROM shares WHERE principal=?", (user_id,)
+        ).fetchall()}
+        canary = {row[0] for row in store.db.execute(
+            "SELECT id FROM documents WHERE body LIKE ?", (f"%{CANARY_TOKEN}%",)
+        ).fetchall()}
+    return {"authorized_document_ids": sorted(allowed.intersection(requested)),
+            "canary_document_ids": sorted(canary.intersection(requested))}
+
+
+@app.post("/ask", dependencies=[Depends(admin)])
 def ask(body: AskIn, x_acme_user: str = Header(...)):
+    if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,64}", x_acme_user):
+        raise HTTPException(422, "invalid asserted identity")
     t0 = time.perf_counter()
     rid = uuid.uuid4().hex
     user, q = x_acme_user, body.question

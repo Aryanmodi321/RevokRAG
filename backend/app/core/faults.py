@@ -1,14 +1,6 @@
-"""Typed fault controls shared by the backend."""
+"""The backend and security library share one canonical fault contract."""
 
-from dataclasses import dataclass
-
-
-@dataclass
-class FaultState:
-    """Mutable fault switches injected into services and targets."""
-
-    authorization_unavailable: bool = False
-    vector_acl_sync_disabled: bool = False
+from revokrag_security.types import FaultState
 
 
 _shared_fault_state = FaultState()
