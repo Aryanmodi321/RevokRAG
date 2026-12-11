@@ -1,0 +1,1 @@
+{"name":"revokrag-frontend","private":true,"type":"module","scripts":{"dev":"vite","build":"tsc && vite build"},"dependencies":{"react":"18.3.1","react-dom":"18.3.1"},"devDependencies":{"typescript":"5.6.3","vite":"6.4.1","@types/react":"18.3.12","@types/react-dom":"18.3.1"}}
