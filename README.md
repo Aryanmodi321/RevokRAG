@@ -6,7 +6,7 @@ document's content, for how long, and through which layer?**
 
 It revokes a synthetic user's access, keeps probing with exact, paraphrased and
 unrelated questions, and checks every answer for a per-run canary. It reports a
-verdict, the exposure level (L1 retrieved, L2 in context, L3 in the answer), how
+verdict, the exposure level (L1 retrieved, L2 in context, L3 in the answer),how
 long the leak lasted, and a labelled hypothesis about the cause (stale index,
 exact cache, semantic cache). An independent permission oracle decides what the
 user was allowed to see; the target's own claims are never used as ground truth.
