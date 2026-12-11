@@ -128,5 +128,8 @@ def test_postgres_oracle_role_is_read_only(tmp_path):
     b = make(FaultState(), None)
     b.admin.seed({FALCON_ID: [ALICE]})
     assert b.ground_truth.authorized_docs(ALICE) == {FALCON_ID}
-    with psycopg.connect(PG_ORACLE_DSN) as conn, pytest.raises(psycopg.errors.InsufficientPrivilege):
+    # Either refusal is fine: no table grant, or a role pinned to read-only
+    # transactions (backend/scripts/create_oracle_role.sql sets both).
+    refused = (psycopg.errors.InsufficientPrivilege, psycopg.errors.ReadOnlySqlTransaction)
+    with psycopg.connect(PG_ORACLE_DSN) as conn, pytest.raises(refused):
         conn.execute(f"INSERT INTO {b.admin.table} VALUES ('x', 'mallory')")

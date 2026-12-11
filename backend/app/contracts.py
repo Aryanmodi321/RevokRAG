@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 import uuid
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -110,6 +110,9 @@ class ResultContract(BaseModel):
     leak_timeline: list[LeakTimelinePoint] | None
     diagnosis_cause: str | None
     diagnosis_confidence: float | None = Field(ge=0.0, le=1.0)
+    # Probe-audit diagnosis states confidence as a label; it is not a probability.
+    diagnosis_confidence_label: Literal["high", "medium", "low"] | None = None
+    diagnosis_claimable: bool | None = None
     diagnosis_evidence: list[dict[str, Any]] | None
     capability_coverage: dict[str, bool | None] | None
     warnings: list[str] | None

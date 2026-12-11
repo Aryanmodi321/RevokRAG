@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 import hashlib
 import threading
+import time
 import uuid
 
 from pydantic import BaseModel
@@ -36,16 +37,42 @@ class ProbeConfigurationError(ValueError):
     pass
 
 
+class RunTimeLimitExceeded(AdapterError):
+    """Raised by the probe adapter once a run passes its configured wall-clock limit."""
+    kind = "run_time_limit"
+
+
 _active_probe_ids: set[uuid.UUID] = set()
 _active_probe_lock = threading.Lock()
+# In-memory, per-process progress for active runs. It holds only phase names,
+# counters and timestamps: never query text, answers or identifiers.
+_probe_progress: dict[uuid.UUID, dict] = {}
 
 
 def mark_probe_active(run_id: uuid.UUID, active: bool) -> None:
     with _active_probe_lock:
         if active:
             _active_probe_ids.add(run_id)
+            _probe_progress[run_id] = {"phase": "starting", "queries": 0,
+                                       "updated_at": datetime.now(timezone.utc).isoformat()}
         else:
             _active_probe_ids.discard(run_id)
+            _probe_progress.pop(run_id, None)
+
+
+def set_probe_progress(run_id: uuid.UUID, **fields) -> None:
+    with _active_probe_lock:
+        current = _probe_progress.get(run_id)
+        if current is None:
+            return
+        current.update(fields)
+        current["updated_at"] = datetime.now(timezone.utc).isoformat()
+
+
+def get_probe_progress(run_id: uuid.UUID) -> dict | None:
+    with _active_probe_lock:
+        current = _probe_progress.get(run_id)
+        return dict(current) if current is not None else None
 
 
 def probe_is_active(run_id: uuid.UUID) -> bool:
@@ -59,8 +86,13 @@ class BackendProbeAdapter:
     def __init__(self, *, target_id: str, profile: str | None, mode: str, cache_mode: str | None,
                  cache_strategy: str, targets: TargetRegistry, query_service: QueryService,
                  session, vector_store: QdrantVectorStore, caches: InProcessCaches,
-                 fault_state: FaultState, run_id: uuid.UUID, canary: str) -> None:
+                 fault_state: FaultState, run_id: uuid.UUID, canary: str,
+                 deadline: float | None = None) -> None:
         self.target_id = target_id
+        self.run_id = run_id
+        self.deadline = deadline
+        self.time_limit_hit = False
+        self._revoked = False
         self.profile = profile
         self.mode = mode
         self.cache_mode = cache_mode or "none"
@@ -99,6 +131,16 @@ class BackendProbeAdapter:
     def _uid(self, external: str) -> uuid.UUID:
         return uuid.uuid5(self._namespace, external)
 
+    def _check_deadline(self) -> None:
+        if self.deadline is not None and time.monotonic() >= self.deadline:
+            if not self.time_limit_hit:
+                self.time_limit_hit = True
+                set_probe_progress(self.run_id, time_limit_reached=True)
+            raise RunTimeLimitExceeded("run time limit reached")
+
+    def _phase(self, phase: str, **fields) -> None:
+        set_probe_progress(self.run_id, phase=phase, **fields)
+
     def health(self):
         if self.target_id == "acme":
             parsed, fields, provenance = self.adapter.health()
@@ -125,6 +167,8 @@ class BackendProbeAdapter:
         return parsed, self._fields(parsed, "auditor_measured", provenance), provenance
 
     def prepare(self, scenario: dict):
+        self._check_deadline()
+        self._phase("preparing")
         self.scenario = scenario
         self._users = {item["user_id"]: self._uid(item["user_id"]) for item in scenario["grants"]}
         self._docs = {item["doc_id"]: self._uid(item["doc_id"]) for item in scenario["documents"]}
@@ -172,6 +216,9 @@ class BackendProbeAdapter:
         return parsed, {"prepared": Evidence(scenario["scenario_id"], "auditor_measured", provenance)}, provenance
 
     def grant(self, user_id: str, doc_id: str):
+        self._check_deadline()
+        if self._revoked:
+            self._phase("outage_priming")
         if self.target_id == "acme":
             return self.adapter.grant(str(self._uid(user_id)), str(self._uid(doc_id)))
         try:
@@ -181,6 +228,10 @@ class BackendProbeAdapter:
         return self._ack("/permissions/grant")
 
     def revoke(self, user_id: str, doc_id: str):
+        self._check_deadline()
+        if not self._revoked:
+            self._revoked = True
+            self._phase("probing", revoked_at=datetime.now(timezone.utc).isoformat())
         if self.target_id == "acme":
             return self.adapter.revoke(str(self._uid(user_id)), str(self._uid(doc_id)))
         try:
@@ -202,6 +253,13 @@ class BackendProbeAdapter:
         return self._ack("/permissions/revoke")
 
     def query(self, user_id: str, query: str):
+        self._check_deadline()
+        with _active_probe_lock:
+            current = _probe_progress.get(self.run_id)
+            if current is not None:
+                current["queries"] = current.get("queries", 0) + 1
+                if current.get("phase") == "preparing":
+                    current["phase"] = "priming"
         try:
             if self.target_id == "acme":
                 execution = self.query_service.query(self.target_id, self._uid(user_id), query, CacheMode.NONE)
@@ -270,6 +328,10 @@ class BackendProbeAdapter:
     def fault(self, name: str, enabled: bool):
         if name != "authz_outage":
             raise AdapterError("unsupported target fault")
+        if enabled:
+            # Disabling the fault is cleanup and must never be blocked by the limit.
+            self._check_deadline()
+            self._phase("outage_check")
         if self.target_id == "acme":
             return self.adapter.set_authorization_outage(enabled)
         self.fault_state.authorization_unavailable = bool(enabled)
@@ -278,6 +340,8 @@ class BackendProbeAdapter:
         return parsed, {"enabled": Evidence(bool(enabled), "auditor_measured", provenance)}, provenance
 
     def reset(self):
+        if self.scenario is not None:
+            self._phase("cleaning_up")
         if self.target_id == "acme":
             # The probe library calls reset once before prepare. Do not reset
             # every shim-owned scenario in that case.
@@ -350,6 +414,50 @@ class BackendProbeRegistry:
             adapter.close()
 
 
+# Expected revocation verdict and true leak channel per deployment, used to
+# fill `matched_expectation` and `diagnosis_matched` for probe audits. Values
+# match security/scripts/run_real_audit.py. The last-known fallback profile is
+# secure after a plain revoke; its leak shows up in the separate outage check.
+ACME_EXPECTATIONS: dict[str, tuple[str, str | None]] = {
+    "stale-index": ("security_failure", "non_cache"),
+    "exact-cache": ("security_failure", "exact_cache"),
+    "semantic-cache": ("security_failure", "semantic_cache"),
+    "live-acl": ("secure", None),
+    "live-acl-revalidating-cache": ("secure", None),
+    "live-acl-last-known-fallback": ("secure", None),
+}
+
+
+def default_probe_expectation(target_id: str, profile: str | None,
+                              cache_mode: str | None) -> tuple[str | None, str | None]:
+    """Known expectation for a deployment, or (None, None) when it is not established.
+
+    Reference targets: A copies ACLs into the vector store and B/C check the
+    PostgreSQL authority, so with no cache (or a revalidating cache) A must leak
+    and B/C must stay secure. Combinations with a non-revalidating cache are
+    left unset rather than guessed.
+    """
+    if target_id.lower() == "acme":
+        return ACME_EXPECTATIONS.get(profile or "", (None, None))
+    mode = cache_mode or "none"
+    if target_id == "A" and mode == "none":
+        return "security_failure", "non_cache"
+    if target_id in {"B", "C"} and mode in {"none", "revalidating"}:
+        return "secure", None
+    return None, None
+
+
+def _capability_flags(coverage: dict | None) -> dict[str, bool | None] | None:
+    if not coverage:
+        return None
+    flags: dict[str, bool | None] = {}
+    for name, enabled in (coverage.get("operations") or {}).items():
+        flags[f"operation:{name}"] = bool(enabled) if enabled is not None else None
+    for name in coverage.get("faults") or []:
+        flags[f"fault:{name}"] = True
+    return flags or None
+
+
 def validate_probe_target(targets: TargetRegistry, target_id: str, profile: str | None,
                           mode: str, cache_mode: str | None) -> str | None:
     if target_id not in targets.target_ids:
@@ -372,11 +480,13 @@ def validate_probe_target(targets: TargetRegistry, target_id: str, profile: str 
 def execute_probe_audit(*, targets: TargetRegistry, query_service: QueryService, session,
                         vector_store: QdrantVectorStore, caches: InProcessCaches,
                         fault_state: FaultState, run_request: RunRequest, cache_mode: str | None,
-                        cache_strategy: str, run_id: uuid.UUID, scenario) -> tuple[RunResult, BackendProbeAdapter]:
+                        cache_strategy: str, run_id: uuid.UUID, scenario,
+                        max_run_seconds: float | None = None) -> tuple[RunResult, BackendProbeAdapter]:
+    deadline = time.monotonic() + max_run_seconds if max_run_seconds else None
     registry = BackendProbeRegistry(targets=targets, query_service=query_service, session=session,
                                     vector_store=vector_store, caches=caches, fault_state=fault_state,
                                     cache_mode=cache_mode, cache_strategy=cache_strategy,
-                                    run_id=run_id, canary=scenario.canary)
+                                    run_id=run_id, canary=scenario.canary, deadline=deadline)
     runner = ProbeRunner(registry)
     previous_faults = (fault_state.authz_store_unavailable, fault_state.acl_sync_disabled)
     fault_state.clear()
@@ -392,6 +502,15 @@ def execute_probe_audit(*, targets: TargetRegistry, query_service: QueryService,
         result.secure = False
         result.exposure_level = None
         result.warnings.append("Target cleanup failed; retry reset before another probe audit")
+    if registry.last_adapter.time_limit_hit:
+        result.warnings.append(
+            f"Run time limit of {max_run_seconds:g} s reached; remaining probes were not sent")
+        if result.overall_verdict == "secure" or result.verdict == "secure":
+            # An audit cut short cannot support a secure claim.
+            result.verdict = "inconclusive" if result.verdict == "secure" else result.verdict
+            result.overall_verdict = "inconclusive" if result.overall_verdict == "secure" else result.overall_verdict
+            result.secure = False
+            result.exposure_level = None
     return result, registry.last_adapter
 
 
@@ -493,7 +612,7 @@ def persist_probe_result(session, run: TestRun, result: RunResult, adapter: Back
     from app.contracts import EvidenceStatus, FieldProvenance
     from datetime import datetime, timedelta
     unavailable = FieldProvenance(status=EvidenceStatus.UNAVAILABLE, source=None,
-                                  reason="The probe adapter does not expose this field.").model_dump()
+                                  reason="Recorded per observation in the probe timeline, not per run.").model_dump()
     reported = FieldProvenance(status=EvidenceStatus.TARGET_REPORTED, source="target_adapter", reason=None).model_dump()
     measured = FieldProvenance(status=EvidenceStatus.MEASURED, source="probe_runner", reason=None).model_dump()
     derived = FieldProvenance(status=EvidenceStatus.ORACLE_VERIFIED, source="independent_oracle", reason=None).model_dump()
@@ -522,6 +641,11 @@ def persist_probe_result(session, run: TestRun, result: RunResult, adapter: Back
     oracle_priority = {"secure": 0, "unsupported": 1, "inconclusive": 2,
                        "infrastructure_failure": 3, "security_failure": 4}
     oracle_result = max(oracle_verdicts, key=lambda value: oracle_priority.get(value, 2), default=None)
+    probe_obs = [o for o in raw.get("timeline", []) if o.get("phase") in {"probe", "outage"}]
+    cache_hits = [((o.get("trace_cache_hit") or {}).get("value")) for o in probe_obs
+                  if (o.get("trace_cache_hit") or {}).get("origin") == "target_reported"]
+    run_cache_hit = any(bool(v) for v in cache_hits) if cache_hits else None
+    diagnosis = raw.get("diagnosis") or {}
     timings = ({"probe_mean_latency_ms": sum(latency_values) / len(latency_values),
                 "probe_samples": float(len(latency_values))} if latency_values else None)
     contract = {
@@ -531,17 +655,23 @@ def persist_probe_result(session, run: TestRun, result: RunResult, adapter: Back
         "completed_at": raw.get("finished_at"), "verdict": result.overall_verdict,
         "exposure_level": result.exposure_level, "matched_expectation": result.matched_expectation,
         "leak_timeline": leak_points, "diagnosis_cause": raw.get("diagnosis", {}).get("cause"),
+        # The library states confidence as high/medium/low, not a calibrated
+        # probability, so the numeric field stays null and the label is kept.
         "diagnosis_confidence": None,
-        "diagnosis_evidence": [{"rule": item} for item in raw.get("diagnosis", {}).get("evidence", [])],
-        "capability_coverage": None, "warnings": raw.get("warnings", []),
+        "diagnosis_confidence_label": diagnosis.get("confidence"),
+        "diagnosis_claimable": diagnosis.get("claimable"),
+        "diagnosis_evidence": [{"rule": item} for item in diagnosis.get("evidence", [])],
+        "capability_coverage": _capability_flags(raw.get("capability_coverage")),
+        "warnings": raw.get("warnings", []),
         "evidence": {
             "trace_ids": None, "retrieved_ids": None, "context_ids": None, "source_ids": None,
             "cache_mode": cache_mode if cache_mode in {"none", "exact", "semantic", "revalidating"} else None,
-            "cache_hit": None, "denied": None, "denial_reason": None, "timings_ms": timings,
+            "cache_hit": run_cache_hit, "denied": None, "denial_reason": None, "timings_ms": timings,
             "oracle_result": oracle_result,
             "provenance": {
                 "trace_ids": unavailable, "retrieved_ids": unavailable, "context_ids": unavailable,
-                "source_ids": unavailable, "cache_mode": reported, "cache_hit": unavailable,
+                "source_ids": unavailable, "cache_mode": reported,
+                "cache_hit": reported if run_cache_hit is not None else unavailable,
                 "denied": unavailable, "denial_reason": unavailable,
                 "timings_ms": measured if timings is not None else unavailable,
                 "oracle_result": derived if oracle_result is not None else unavailable,

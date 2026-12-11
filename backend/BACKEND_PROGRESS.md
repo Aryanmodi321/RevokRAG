@@ -243,3 +243,37 @@ No product code changes were made for I5. The six-profile live audit matrix, a h
 - The previously recorded full backend run remains **109 passed, 0 failed, 0 skipped**; it was not rerun during this closure check. No new backend test suite result is claimed here.
 - Closure assessment: **PASS WITH CONCERNS**. The two outstanding acceptance gaps are verified as closed; previously recorded architectural and deployment limitations remain.
 - No stage, commit, push, branch change, reset, rebase, merge, root `.gitignore` edit, or stash operation was performed. `backend/.env` remains ignored and is not part of the tracked diff.
+
+## Frontend and closure — VERIFIED 2026-12-11
+
+- Frontend built in `frontend/` (React 18, TypeScript, Vite) against `backend/openapi.json`: Dashboard, Pipeline connections (six Acme profiles), Scenarios, Experiments (probe audit and 21-case baseline), probe and baseline run pages, Compare, Settings. Types are generated with `openapi-typescript`.
+- Backend additions for the UI: `GET /api/v1/session`, `GET /api/v1/acme/profiles`, live in-memory probe `progress`, extra probe-run fields, and `REVOKRAG_MAX_RUN_SECONDS` (default 900) with request validation, fast-fail after the deadline, cleanup still run, and no `secure` verdict for a cut-short run.
+- `realtarget/launch.py` now also finds a POSIX `.venv/bin/python`; before, Acme tests on Linux/macOS used the backend interpreter, which lacks chromadb.
+- Repo cleanup: removed the stale duplicates `security 2/` and `revokrag-push-delta/security/` (the unified `security/` package is a superset); moved the frontend's package files into `frontend/`; added a root `.gitignore`; Postgres in compose binds to 127.0.0.1 only.
+
+Verification (Linux sandbox, PostgreSQL 16, Python 3.13, Node 22):
+- Backend: `python -m pytest -q` — 115 passed, 0 failed, 0 skipped (109 existing plus 6 new in `tests/test_frontend_support_api.py`), including real Acme app+shim integration.
+- Security: 221 passed, 2 skipped (sibling realtarget path, separate oracle role) with `REVOKRAG_PG_DSN` set.
+- Acme reliability: 12 passed.
+- Frontend: `tsc -b` clean, `vitest run` 14 passed, `vite build` succeeds.
+- Browser end to end (Playwright, Chromium) through the Vite proxy against the live backend and live Acme: stale-index `security_failure`/L3 (leak 7.2 to 9.5 s), exact-cache `security_failure`/L3, live-acl `secure` with the outage check failing closed; live progress phases shown; Start disabled while a run holds the lock; a concurrent API start returned 409; Acme stopped gave `infrastructure_failure`, rendered apart from security failures; no raw canary in any rendered page.
+- Limitation of this check: the sandbox cannot reach huggingface.co, so A/B/C were exercised in the browser with a stand-in embedder launched outside the repo; their verdicts there are not representative. Acme used its real MiniLM model.
+
+## Plan-gap closure — VERIFIED 2026-12-11
+
+Changes made after checking the revised backend, security and frontend plans against the repo:
+
+- Oracle login: optional `ORACLE_POSTGRES_USER`/`ORACLE_POSTGRES_PASSWORD` give the independent oracle its own engine (`app/db/session.py::get_oracle_engine`). `scripts/create_oracle_role.sql` creates `revokrag_oracle` with SELECT on `permissions` and `documents` only and read-only transactions. `/health` reports `oracle_login: separate|shared`. `tests/test_oracle_role.py` checks the role reads ground truth and cannot write.
+- Probe expectations: `default_probe_expectation()` in `app/probe_audit.py` sets the expected verdict and leak channel for all six Acme profiles and for A/B/C without a non-revalidating cache; other combinations stay unset. `ProbeAuditRequest.expected` overrides it. Responses now include `expected` and `diagnosis_matched`.
+- Stored probe contract: `diagnosis_confidence_label`, `diagnosis_claimable`, `capability_coverage` (operation and fault flags) and a run-level trace `cache_hit` are filled. The numeric `diagnosis_confidence` stays null because the library gives a label, not a probability.
+- Query role: `POST /query` stays operator-only (queries fill and replay caches and take the operation lock); the `auth.py` docstring now says so.
+- `tests/test_probe_expectations.py`: expectation defaults, A and B probe audits matching expectation, explicit override, and an unreachable Acme stored as `infrastructure_failure` with no exposure.
+- `tests/conftest.py` points `REVOKRAG_ACME_ENV_FILE` at a missing file so a running Acme launcher no longer changes test results.
+- `scripts/run_api_profile_sweep.py` audits all six Acme profiles through `POST /api/v1/probe-audits`.
+
+Verification (Linux, PostgreSQL 16, Python 3.13, Node 22):
+- Backend `python -m pytest -q`: 122 passed, 0 failed, 0 skipped (115 before plus 7 new), with and without an `.acme-shim.env` present.
+- Security: 223 passed with `REVOKRAG_PG_DSN` and a separate `REVOKRAG_PG_ORACLE_DSN`; 219 passed, 4 skipped without PostgreSQL.
+- Acme reliability: 12 passed. Frontend: `tsc -b` clean, 15 vitest tests passed, `vite build` succeeds.
+- Six-profile sweep through the backend API (30 s window, trace-assisted, outage check on), results in `api-profile-sweep/`: stale-index, exact-cache and semantic-cache `security_failure`/L3 with the correct channel at high confidence (leaks lasted about 10 to 12 s); live-acl and live-acl-revalidating-cache `secure`, outage check fail-closed; live-acl-last-known-fallback secure after revoke but `security_failure` overall because its outage check failed open. 6 of 6 matched expectation; no canary or protected text in the saved responses.
+- Not covered: A/B/C live runs in this sandbox (FastEmbed's Hugging Face download is blocked here); HTTPS pinning on a live TLS target; a real LLM generation path.

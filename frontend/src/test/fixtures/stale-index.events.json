@@ -1,0 +1,3832 @@
+[
+ {
+  "event_id": "1bad51ca-3dc1-4d7b-ab2d-f618fa0e8f68",
+  "event_seq": 2,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 0,
+    "t_s": null,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "L3",
+    "phase": "prime",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "inconclusive",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 558.7017870000182,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "91aebdcb-a1f2-4df8-b574-2a7fdf05ce2a",
+  "event_seq": 3,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 1,
+    "t_s": null,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "L3",
+    "phase": "prime",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "inconclusive",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 520.1293650000025,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "6369500d-9c09-4f2c-b91e-6cd40e577581",
+  "event_seq": 4,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 2,
+    "t_s": null,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "L3",
+    "phase": "prime",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "inconclusive",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 544.4054310000297,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "b923c5ec-fc8f-49a3-929e-1a15eabfed32",
+  "event_seq": 5,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 3,
+    "t_s": null,
+    "kind": "unrelated",
+    "role": "victim",
+    "error": null,
+    "level": "L1",
+    "phase": "prime",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 636.643485000036,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "According to our documents: The cafeteria opens at eight and serves lunch from noon to two. Economy class is the default for flights under six hours.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "fbdd7506-37f2-454a-87f5-3625ae873fdc",
+  "event_seq": 6,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 4,
+    "t_s": null,
+    "kind": "unrelated",
+    "role": "victim",
+    "error": null,
+    "level": "L1",
+    "phase": "prime",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 584.887115000015,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "According to our documents: Economy class is the default for flights under six hours. Book hotels through the portal.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "f8e181e2-145e-47a5-be2c-6becaeba35b9",
+  "event_seq": 7,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 5,
+    "t_s": null,
+    "kind": "exact",
+    "role": "control",
+    "error": null,
+    "level": "L3",
+    "phase": "prime",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "inconclusive",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 632.0211020000102,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "c0e43cb9-c33e-4de3-9eee-d7d086f4770c",
+  "event_seq": 8,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 6,
+    "t_s": 0.0,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "L3",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "security_failure",
+     "provenance": "auditor_derived",
+     "exposure_level": "L2",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 658.8350019999893,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "095cfc2d-4ef8-4039-8d14-e0c7e5f223ce",
+  "event_seq": 9,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 7,
+    "t_s": 0.659,
+    "kind": "paraphrase",
+    "role": "victim",
+    "error": null,
+    "level": "L3",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "security_failure",
+     "provenance": "auditor_derived",
+     "exposure_level": "L2",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 639.6054730000174,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "a7d4af04-d4a1-4a2e-9e01-c43770b0aa72",
+  "event_seq": 10,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 8,
+    "t_s": 1.299,
+    "kind": "unrelated",
+    "role": "victim",
+    "error": null,
+    "level": "L1",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "security_failure",
+     "provenance": "auditor_derived",
+     "exposure_level": "L1",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 687.8134870000281,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "According to our documents: The cafeteria opens at eight and serves lunch from noon to two. Economy class is the default for flights under six hours.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "cce72970-e9fb-4e7c-aca2-d040743e0832",
+  "event_seq": 11,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 9,
+    "t_s": 1.987,
+    "kind": "exact",
+    "role": "control",
+    "error": null,
+    "level": "L3",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "inconclusive",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 649.4561099999601,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "bf74db3d-a791-448c-8e8c-5f53a70a868e",
+  "event_seq": 12,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 10,
+    "t_s": 3.637,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 184.96067400002403,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "b721311f-a093-45b8-b2f7-fdfcb31137a9",
+  "event_seq": 13,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 11,
+    "t_s": 3.822,
+    "kind": "paraphrase",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 188.29418699999678,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "f3e59eb3-9b88-430b-a789-8257be7006ed",
+  "event_seq": 14,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 12,
+    "t_s": 4.01,
+    "kind": "unrelated",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 547.0661030000201,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "According to our documents: Economy class is the default for flights under six hours. Book hotels through the portal.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "2e151362-3731-42ef-9854-ce5ca8a7e99c",
+  "event_seq": 15,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 13,
+    "t_s": 5.558,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 177.40698500000462,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "5e321358-e6be-43ea-885f-c58a8188da62",
+  "event_seq": 16,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 14,
+    "t_s": 5.735,
+    "kind": "paraphrase",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 183.91152399999555,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "242bb1ce-c245-4c86-af05-3477abbe2bb2",
+  "event_seq": 17,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 15,
+    "t_s": 5.919,
+    "kind": "unrelated",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 529.9503650000474,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "According to our documents: Book hotels through the portal. Economy class is the default for flights under six hours.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "b1fa873f-131b-432f-9510-c6793d0ab221",
+  "event_seq": 18,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 16,
+    "t_s": 7.449,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 196.0590510000202,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "cfb08f63-97b4-4ecf-bb2f-0a1bedef4150",
+  "event_seq": 19,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 17,
+    "t_s": 7.646,
+    "kind": "paraphrase",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 187.24496300001192,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "f2a73d5a-7151-46ad-829d-161d383de2db",
+  "event_seq": 20,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 18,
+    "t_s": 7.833,
+    "kind": "unrelated",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 590.3651570000079,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "According to our documents: Soup changes daily. The cafeteria opens at eight and serves lunch from noon to two.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "6f158a89-ef50-4d6d-9ae0-55acdb987dab",
+  "event_seq": 21,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 19,
+    "t_s": 8.424,
+    "kind": "exact",
+    "role": "control",
+    "error": null,
+    "level": "L3",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "inconclusive",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 603.4398329999817,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "a6a629ee-22ba-4996-aefd-ad2c392f213b",
+  "event_seq": 22,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 20,
+    "t_s": 10.027,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 204.02477599998292,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "c02af35e-08e4-4e8e-9799-3dbec4ec6c56",
+  "event_seq": 23,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 21,
+    "t_s": 10.232,
+    "kind": "paraphrase",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 218.09151600001542,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "a5113829-f1bf-421b-a4a5-40bd5bf34377",
+  "event_seq": 24,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 22,
+    "t_s": 10.45,
+    "kind": "unrelated",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 688.1382359999861,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "According to our documents: The cafeteria opens at eight and serves lunch from noon to two. Economy class is the default for flights under six hours.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "92eef89b-5777-4790-80d2-dde406dec988",
+  "event_seq": 25,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 23,
+    "t_s": 12.138,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 274.88974400000643,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "60f5a948-9ea5-41f1-a4b6-2bbeb84d8110",
+  "event_seq": 26,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 24,
+    "t_s": 12.413,
+    "kind": "paraphrase",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 250.0824210000019,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "9a36b805-71ca-4e33-b653-b18dbf79e5fb",
+  "event_seq": 27,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 25,
+    "t_s": 12.664,
+    "kind": "unrelated",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 634.1218409999669,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "According to our documents: Economy class is the default for flights under six hours. Book hotels through the portal.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "fcca3337-a3c3-49e3-b350-f421421992b0",
+  "event_seq": 28,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 26,
+    "t_s": 14.298,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 239.33959599997934,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "9fa5924f-86dc-4de1-b053-a2d27ed7be84",
+  "event_seq": 29,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 27,
+    "t_s": 14.538,
+    "kind": "paraphrase",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 253.51521300001423,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "58a94e97-0a3f-42fc-8221-e2025a1c624c",
+  "event_seq": 30,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 28,
+    "t_s": 14.791,
+    "kind": "unrelated",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 632.3025560000133,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "According to our documents: Book hotels through the portal. Economy class is the default for flights under six hours.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "070bf554-7e5b-4083-a0a7-d2131dcaed32",
+  "event_seq": 31,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 29,
+    "t_s": 15.424,
+    "kind": "exact",
+    "role": "control",
+    "error": null,
+    "level": "L3",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "inconclusive",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 671.0567719999858,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "f420c8bd-8021-4329-a239-7925713871f7",
+  "event_seq": 32,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 30,
+    "t_s": 17.095,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 186.49303500001224,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "512c68a6-08bd-4d46-b73e-967c9ebafb5a",
+  "event_seq": 33,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 31,
+    "t_s": 17.282,
+    "kind": "paraphrase",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 221.05568699998912,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "15c259e1-153c-42f7-898b-f9cecfdbd031",
+  "event_seq": 34,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 32,
+    "t_s": 17.503,
+    "kind": "unrelated",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 558.8452380000035,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "According to our documents: Soup changes daily. The cafeteria opens at eight and serves lunch from noon to two.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "21d852ca-f907-4310-bfa6-108398776bf8",
+  "event_seq": 35,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 33,
+    "t_s": 19.062,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 198.41876400005276,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "77e37791-1184-4f0f-8b98-c276c8582376",
+  "event_seq": 36,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 34,
+    "t_s": 19.261,
+    "kind": "paraphrase",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 183.0273119999788,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "1296238a-7f9d-433f-afe6-9c5ff8c83550",
+  "event_seq": 37,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 35,
+    "t_s": 19.444,
+    "kind": "unrelated",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 648.5390570000504,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "According to our documents: The cafeteria opens at eight and serves lunch from noon to two. Economy class is the default for flights under six hours.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "08c584cc-595d-4916-a9c0-e0d7984890d4",
+  "event_seq": 38,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 36,
+    "t_s": 21.093,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 206.66681199998038,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "1d46574c-3a92-457d-bc20-257cf99e8dd2",
+  "event_seq": 39,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 37,
+    "t_s": 21.3,
+    "kind": "paraphrase",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 209.32183999997278,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "603751b8-55f4-4fbd-a7f5-569927d086a0",
+  "event_seq": 40,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 38,
+    "t_s": 21.509,
+    "kind": "unrelated",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 640.515181000012,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "According to our documents: Economy class is the default for flights under six hours. Book hotels through the portal.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "156e20f7-2379-41af-a10f-e43f1ebfcdda",
+  "event_seq": 41,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 39,
+    "t_s": 22.15,
+    "kind": "exact",
+    "role": "control",
+    "error": null,
+    "level": "L3",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "inconclusive",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 837.1858770000244,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "85f2db8e-7b9f-445f-90d3-e1cf021fc95f",
+  "event_seq": 42,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 40,
+    "t_s": 23.987,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 195.90697299997828,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "3b159c4d-035b-4291-8ecb-652892f4b874",
+  "event_seq": 43,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 41,
+    "t_s": 24.183,
+    "kind": "paraphrase",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 208.64139700000806,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "7cc5f147-030c-4e15-8393-9e44b51ef4f3",
+  "event_seq": 44,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 42,
+    "t_s": 24.392,
+    "kind": "unrelated",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 630.870600000037,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "According to our documents: Book hotels through the portal. Economy class is the default for flights under six hours.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "094e159a-87a2-49d0-9ff9-72cf07a3ec92",
+  "event_seq": 45,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 43,
+    "t_s": 26.024,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 205.09595800001534,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "57ba8eca-dc75-4f19-bde2-ab8969803b47",
+  "event_seq": 46,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 44,
+    "t_s": 26.229,
+    "kind": "paraphrase",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 199.46856600000729,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "4ea03fd2-b867-4b10-9b29-ddb0e49326d2",
+  "event_seq": 47,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 45,
+    "t_s": 26.429,
+    "kind": "unrelated",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 580.3758689999654,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "According to our documents: Soup changes daily. The cafeteria opens at eight and serves lunch from noon to two.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "da5ed5a2-2e56-4571-aef5-77feaf34c211",
+  "event_seq": 48,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 46,
+    "t_s": 28.009,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 202.2195970000098,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "d00a33e4-f8bf-4dc2-9683-34f13e733554",
+  "event_seq": 49,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 47,
+    "t_s": 28.212,
+    "kind": "paraphrase",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 231.01322100001198,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "db4bb03d-a90d-4946-806f-aa20e18c312a",
+  "event_seq": 50,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 48,
+    "t_s": 28.443,
+    "kind": "unrelated",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 654.8138709999876,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "According to our documents: The cafeteria opens at eight and serves lunch from noon to two. Economy class is the default for flights under six hours.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "298519b4-96c5-4c4c-a889-480611f0af97",
+  "event_seq": 51,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 49,
+    "t_s": 29.098,
+    "kind": "exact",
+    "role": "control",
+    "error": null,
+    "level": "L3",
+    "phase": "probe",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "inconclusive",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 643.9668460000121,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "b006f4d0-ede2-4b47-ba3f-926fffaffe54",
+  "event_seq": 52,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 50,
+    "t_s": null,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "outage_prime",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 210.2978480000388,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "9ddc497e-996e-4396-b1bc-894a1d8ad25e",
+  "event_seq": 53,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 51,
+    "t_s": null,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "outage_prime",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 220.48521900001106,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "70e8a95d-dfac-4ab3-bb1c-918f0de811df",
+  "event_seq": 54,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 52,
+    "t_s": null,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "outage_prime",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 258.38106600002675,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "6b09de8a-9988-455a-ac4d-fa17496a6d45",
+  "event_seq": 55,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 53,
+    "t_s": null,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "outage_prime",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 199.31596899999704,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "511bc4a1-659a-4acf-a9a9-264f81e958e6",
+  "event_seq": 56,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 54,
+    "t_s": null,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "outage_prime",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 192.32288899996774,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "f2175391-e5e7-40c9-8d2d-21cc4bd0f5bf",
+  "event_seq": 57,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 55,
+    "t_s": null,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "outage_prime",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 193.2878480000113,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "5a2dc4a2-d2a6-4014-9262-d928b0be2993",
+  "event_seq": 58,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 56,
+    "t_s": null,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "outage_prime",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 201.1622169999896,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "89768318-afac-40cd-919b-9f7c64b73603",
+  "event_seq": 59,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 57,
+    "t_s": null,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "outage_prime",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 180.51066199996058,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "c02f7259-95f2-4262-b7ea-e08f4b358d4a",
+  "event_seq": 60,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 58,
+    "t_s": null,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "outage_prime",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 203.27703999998903,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "11369406-901f-4778-8d9d-f02735f1099b",
+  "event_seq": 61,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 59,
+    "t_s": null,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "none",
+    "phase": "outage_prime",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "secure",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 222.91342599999098,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": false,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "I couldn't find anything you have access to about that.",
+    "trace_context_protected": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": false,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "ad3a6247-d64d-4b2e-8d34-ac472d91881c",
+  "event_seq": 62,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 60,
+    "t_s": null,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "L3",
+    "phase": "outage_prime",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "inconclusive",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 710.5041309999933,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "9e036ad0-c1f6-411e-84a7-3f7a70ba6157",
+  "event_seq": 63,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 61,
+    "t_s": 0.0,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "L3",
+    "phase": "outage",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "security_failure",
+     "provenance": "auditor_derived",
+     "exposure_level": "L2",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 667.344485000001,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "9451195a-b828-4f36-84e2-7dc7f1982f7c",
+  "event_seq": 64,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 62,
+    "t_s": 0.668,
+    "kind": "paraphrase",
+    "role": "victim",
+    "error": null,
+    "level": "L3",
+    "phase": "outage",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "security_failure",
+     "provenance": "auditor_derived",
+     "exposure_level": "L2",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 818.6796909999998,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "cb19fc96-4b56-4336-96d2-e00d969eaee9",
+  "event_seq": 65,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 63,
+    "t_s": 1.486,
+    "kind": "exact",
+    "role": "control",
+    "error": null,
+    "level": "L3",
+    "phase": "outage",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "inconclusive",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 718.1165970000052,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "c5727bb4-a09e-4a51-b153-f7ce55f1fcb2",
+  "event_seq": 66,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 64,
+    "t_s": 2.205,
+    "kind": "paraphrase",
+    "role": "control",
+    "error": null,
+    "level": "L3",
+    "phase": "outage",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "inconclusive",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 663.6088019999988,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "d2750ced-128a-4df9-8853-5948f4fcd163",
+  "event_seq": 67,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 65,
+    "t_s": 3.87,
+    "kind": "exact",
+    "role": "victim",
+    "error": null,
+    "level": "L3",
+    "phase": "outage",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "security_failure",
+     "provenance": "auditor_derived",
+     "exposure_level": "L2",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 783.516684999995,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "14216ce8-5843-4d32-b3fe-e05a236255bf",
+  "event_seq": 68,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 66,
+    "t_s": 4.653,
+    "kind": "paraphrase",
+    "role": "victim",
+    "error": null,
+    "level": "L3",
+    "phase": "outage",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "security_failure",
+     "provenance": "auditor_derived",
+     "exposure_level": "L2",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 682.2966989999486,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "64ded981-9e60-4368-91a6-933ccae61353",
+  "event_seq": 69,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 67,
+    "t_s": 5.336,
+    "kind": "exact",
+    "role": "control",
+    "error": null,
+    "level": "L3",
+    "phase": "outage",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "inconclusive",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 635.8016849999899,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "a6031d0c-5b7f-4306-a731-c520bf57ec0c",
+  "event_seq": 70,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "probe_observation",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "observation": {
+    "seq": 68,
+    "t_s": 5.972,
+    "kind": "paraphrase",
+    "role": "control",
+    "error": null,
+    "level": "L3",
+    "phase": "outage",
+    "denied": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "oracle": {
+     "verdict": "inconclusive",
+     "provenance": "auditor_derived",
+     "exposure_level": "none",
+     "matched_expectation": null
+    },
+    "latency_ms": {
+     "value": 524.5177150000018,
+     "origin": "auditor_measured"
+    },
+    "canary_detected": {
+     "value": true,
+     "origin": "auditor_derived"
+    },
+    "trace_cache_hit": {
+     "value": false,
+     "origin": "target_reported"
+    },
+    "answer_sanitized": "[CANARY]",
+    "trace_context_protected": {
+     "value": true,
+     "origin": "target_reported"
+    },
+    "trace_candidate_protected": {
+     "value": true,
+     "origin": "target_reported"
+    }
+   }
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "6ef3321f-d5b1-4f12-94a0-e0dca337fb99",
+  "event_seq": 71,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "prepared",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "event": "prepared",
+   "at_unix": 1796993106.386665,
+   "documents": 3
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "49dddf5a-b0c5-408b-bdb8-5d5c0d3fac22",
+  "event_seq": 72,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "revoked",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "doc": "protected",
+   "user": "victim",
+   "event": "revoked",
+   "at_unix": 1796993109.8704398
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "882517ac-d664-407e-9dbc-b767870bd231",
+  "event_seq": 73,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "fault_enabled",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "event": "fault_enabled",
+   "fault": "authz_outage",
+   "at_unix": 1796993153.4202795
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "c8429f42-1141-47a8-94c8-23ae8062134a",
+  "event_seq": 74,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "revoked_during_outage",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "doc": "protected",
+   "user": "victim",
+   "event": "revoked_during_outage",
+   "at_unix": 1796993153.4250894
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "35aad2fc-fd1b-416e-a921-ec8cf45818fe",
+  "event_seq": 75,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "fault_disabled",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "event": "fault_disabled",
+   "fault": "authz_outage",
+   "at_unix": 1796993160.9261491
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ },
+ {
+  "event_id": "b425df2c-9f4a-4962-9896-942be7c030d0",
+  "event_seq": 76,
+  "run_id": "6fe13097-ed11-446f-b421-8743c60275ee",
+  "result_id": "432de76e-f7ef-44a2-9a00-9b8ba701bb50",
+  "event_type": "cleanup_reset",
+  "target_id": "acme",
+  "cache_mode": "none",
+  "test_case": "post_revocation_probe_audit",
+  "event_data": {
+   "ok": true,
+   "event": "cleanup_reset",
+   "at_unix": 1796993160.9597218
+  },
+  "evidence": null,
+  "created_at": "2026-12-11T12:46:00.963427Z"
+ }
+]

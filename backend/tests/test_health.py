@@ -58,6 +58,7 @@ def test_health_and_connection_against_real_postgres():
     assert resp.json() == {
         "status": "ok",
         "components": {"application": "healthy", "database": "healthy"},
+        "oracle_login": "shared",
     }
 
 

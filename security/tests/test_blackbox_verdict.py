@@ -194,8 +194,10 @@ def test_unreachable_target_is_infrastructure_failure():
 
 
 def test_real_target_has_no_revokrag_code():
-    root = Path(__file__).resolve().parents[2] / "realtarget" / "acme_rag"
-    if not root.exists():
-        pytest.skip("realtarget not present next to the security package")
+    repo = Path(__file__).resolve().parents[2]
+    candidates = [repo / "revokrag-push-delta" / "realtarget" / "acme_rag", repo / "realtarget" / "acme_rag"]
+    root = next((path for path in candidates if path.exists()), None)
+    if root is None:
+        pytest.skip("Acme realtarget not found in this checkout")
     for f in root.rglob("*.py"):
         assert "revokrag_security" not in f.read_text(), f

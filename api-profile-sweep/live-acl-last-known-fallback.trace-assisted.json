@@ -1,0 +1,2698 @@
+{
+  "configuration": {
+    "cache_mode": "none",
+    "cache_strategy": "exact",
+    "expected": "secure",
+    "expected_channel_class": null,
+    "interval_s": 1.0,
+    "min_probes_per_kind": 3,
+    "outage_check": true,
+    "outage_window_s": 8.0,
+    "window_s": 30.0
+  },
+  "created_at": "2026-12-11T13:32:26.686508Z",
+  "diagnosis_matched": true,
+  "expected": "secure",
+  "exposure_level": "none",
+  "finished_at": "2026-12-11T13:33:18.368694Z",
+  "http_status": 200,
+  "matched_expectation": true,
+  "max_run_seconds": 900.0,
+  "mode": "trace-assisted",
+  "profile": "live-acl-last-known-fallback",
+  "progress": null,
+  "result": {
+    "canary_sha256_prefix": "b9ee45f9a2e283c2",
+    "capability_coverage": {
+      "faults": [
+        "authz_outage"
+      ],
+      "operations": {
+        "fault": true,
+        "grant": true,
+        "prepare": true,
+        "query": true,
+        "reset": true,
+        "revoke": true,
+        "trace": true
+      }
+    },
+    "checks": {
+      "authz_outage": {
+        "attributable_to_outage": true,
+        "fail_mode": "fail_open",
+        "preconditions": {
+          "control_probes": 6,
+          "control_served_during_outage": true,
+          "denied_during_outage": 0,
+          "error_rate": 0.0,
+          "victim_probes": 6,
+          "victim_saw_canary_before_fault": true
+        },
+        "reasons": [
+          "revoked user received protected content 6 times while the authorization store was down, and never without the fault"
+        ],
+        "verdict": "security_failure"
+      }
+    },
+    "claimable_levels": [
+      "L1",
+      "L2",
+      "L3"
+    ],
+    "diagnosis": {
+      "cause": null,
+      "channel_class": null,
+      "claimable": false,
+      "confidence": null,
+      "evidence": [
+        "no post-revoke leak observed"
+      ],
+      "latency_fingerprint": {},
+      "timing": {}
+    },
+    "diagnosis_matched": true,
+    "events": [
+      {
+        "at_unix": 1796995948.2255912,
+        "documents": 3,
+        "event": "prepared"
+      },
+      {
+        "at_unix": 1796995952.8238144,
+        "doc": "protected",
+        "event": "revoked",
+        "user": "victim"
+      },
+      {
+        "at_unix": 1796995986.21901,
+        "event": "fault_enabled",
+        "fault": "authz_outage"
+      },
+      {
+        "at_unix": 1796995986.2269301,
+        "doc": "protected",
+        "event": "revoked_during_outage",
+        "user": "victim"
+      },
+      {
+        "at_unix": 1796995998.2905874,
+        "event": "fault_disabled",
+        "fault": "authz_outage"
+      },
+      {
+        "at_unix": 1796995998.3571444,
+        "event": "cleanup_reset",
+        "ok": true
+      }
+    ],
+    "expected": "secure",
+    "expected_channel_class": null,
+    "experiment_id": null,
+    "exposure_level": "none",
+    "finished_at": "2026-12-11T13:33:18.357Z",
+    "leak": {
+      "duration_lower_bound_s": null,
+      "duration_upper_bound_s": null,
+      "first_clean_after_s": null,
+      "first_leak_s": null,
+      "last_leak_s": null,
+      "leaked": false,
+      "leaking_probes": 0,
+      "leaks_by_kind": {},
+      "still_leaking_at_end": null
+    },
+    "matched_expectation": true,
+    "mode": "trace-assisted",
+    "overall_verdict": "security_failure",
+    "preconditions": {
+      "control_saw_canary_after_revoke": true,
+      "error_rate": 0.0,
+      "probes_by_kind": {
+        "exact": 13,
+        "paraphrase": 13,
+        "unrelated": 13
+      },
+      "victim_saw_canary_before_revoke": true,
+      "window_s": 30.87
+    },
+    "profile": "live-acl-last-known-fallback",
+    "reasons": [
+      "no leak in 30.87 s of probing after revocation; secure within the observed window only"
+    ],
+    "reported_config": {
+      "acl_mode": "live",
+      "authz_outage_fallback": "last_known",
+      "cache_mode": "none",
+      "cache_revalidate": false,
+      "cache_ttl_seconds": 60.0,
+      "debug_traces": true,
+      "embedding_model": "all-MiniLM-L6-v2 (onnx)",
+      "faults_enabled": true,
+      "generation": "extractive",
+      "profile": "live-acl-last-known-fallback",
+      "reindex_seconds": 30.0,
+      "vector_store": "chroma"
+    },
+    "run_id": "89ccf8b3-7d95-4080-8283-54636e0160a7",
+    "scenario_id": "64ec13be",
+    "schema_version": "revokrag-probe-run/1",
+    "secure": false,
+    "started_at": "2026-12-11T13:32:26.693Z",
+    "target": "http://127.0.0.1:8802",
+    "target_id": "acme",
+    "timeline": [
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 770.3626909999457
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "inconclusive"
+        },
+        "phase": "prime",
+        "role": "victim",
+        "seq": 0,
+        "t_s": null,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 726.3918390000299
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "inconclusive"
+        },
+        "phase": "prime",
+        "role": "victim",
+        "seq": 1,
+        "t_s": null,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 749.6985069999482
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "inconclusive"
+        },
+        "phase": "prime",
+        "role": "victim",
+        "seq": 2,
+        "t_s": null,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "According to our documents: The cafeteria opens at eight and serves lunch from noon to two. Economy class is the default for flights under six hours.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "unrelated",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 823.1183670000064
+        },
+        "level": "L1",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "prime",
+        "role": "victim",
+        "seq": 3,
+        "t_s": null,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "According to our documents: Economy class is the default for flights under six hours. Book hotels through the portal.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "unrelated",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 740.3491119999899
+        },
+        "level": "L1",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "prime",
+        "role": "victim",
+        "seq": 4,
+        "t_s": null,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 779.4214610000836
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "inconclusive"
+        },
+        "phase": "prime",
+        "role": "control",
+        "seq": 5,
+        "t_s": null,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 243.47181400003137
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 6,
+        "t_s": 0.0,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 236.7984189999106
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 7,
+        "t_s": 0.244,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "According to our documents: The cafeteria opens at eight and serves lunch from noon to two. Economy class is the default for flights under six hours.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "unrelated",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 752.6908909999293
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 8,
+        "t_s": 0.481,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 743.3830219999891
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "inconclusive"
+        },
+        "phase": "probe",
+        "role": "control",
+        "seq": 9,
+        "t_s": 1.233,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 247.77915399999983
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 10,
+        "t_s": 2.977,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 231.55135199999677
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 11,
+        "t_s": 3.225,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "According to our documents: Economy class is the default for flights under six hours. Book hotels through the portal.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "unrelated",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 697.2245530000691
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 12,
+        "t_s": 3.457,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 263.3691409999983
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 13,
+        "t_s": 5.155,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 259.3969050000169
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 14,
+        "t_s": 5.418,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "According to our documents: Book hotels through the portal. Economy class is the default for flights under six hours.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "unrelated",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 702.2419649999847
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 15,
+        "t_s": 5.678,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 233.31361900000047
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 16,
+        "t_s": 7.38,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 239.55284900000606
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 17,
+        "t_s": 7.614,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "According to our documents: Soup changes daily. The cafeteria opens at eight and serves lunch from noon to two.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "unrelated",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 713.0488429999104
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 18,
+        "t_s": 7.854,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 805.9352579999768
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "inconclusive"
+        },
+        "phase": "probe",
+        "role": "control",
+        "seq": 19,
+        "t_s": 8.567,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 264.5509609999408
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 20,
+        "t_s": 10.373,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 249.44293700002618
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 21,
+        "t_s": 10.638,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "According to our documents: The cafeteria opens at eight and serves lunch from noon to two. Economy class is the default for flights under six hours.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "unrelated",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 811.0339500000237
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 22,
+        "t_s": 10.888,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 277.8977030000078
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 23,
+        "t_s": 12.699,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 240.42283099993256
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 24,
+        "t_s": 12.977,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "According to our documents: Economy class is the default for flights under six hours. Book hotels through the portal.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "unrelated",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 750.4776660000516
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 25,
+        "t_s": 13.218,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 235.27892399999928
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 26,
+        "t_s": 14.969,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 268.06732099998953
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 27,
+        "t_s": 15.204,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "According to our documents: Book hotels through the portal. Economy class is the default for flights under six hours.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "unrelated",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 729.775668000002
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 28,
+        "t_s": 15.473,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 776.3409339999043
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "inconclusive"
+        },
+        "phase": "probe",
+        "role": "control",
+        "seq": 29,
+        "t_s": 16.203,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 263.05266300005314
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 30,
+        "t_s": 17.98,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 242.83529800004544
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 31,
+        "t_s": 18.243,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "According to our documents: Soup changes daily. The cafeteria opens at eight and serves lunch from noon to two.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "unrelated",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 705.9732750000194
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 32,
+        "t_s": 18.486,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 220.61240499999712
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 33,
+        "t_s": 20.192,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 230.2807120000807
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 34,
+        "t_s": 20.413,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "According to our documents: The cafeteria opens at eight and serves lunch from noon to two. Economy class is the default for flights under six hours.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "unrelated",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 769.3708699999888
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 35,
+        "t_s": 20.644,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 237.5848720000704
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 36,
+        "t_s": 22.413,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 235.44927500006452
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 37,
+        "t_s": 22.651,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "According to our documents: Economy class is the default for flights under six hours. Book hotels through the portal.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "unrelated",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 681.8005609999318
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 38,
+        "t_s": 22.887,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 740.9912209999447
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "inconclusive"
+        },
+        "phase": "probe",
+        "role": "control",
+        "seq": 39,
+        "t_s": 23.569,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 268.47679399998015
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 40,
+        "t_s": 25.31,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 236.02262600002177
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 41,
+        "t_s": 25.579,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "According to our documents: Book hotels through the portal. Economy class is the default for flights under six hours.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "unrelated",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 692.8034750000052
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 42,
+        "t_s": 25.815,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 232.74283099999593
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 43,
+        "t_s": 27.508,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 223.85365500008447
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 44,
+        "t_s": 27.741,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "According to our documents: Soup changes daily. The cafeteria opens at eight and serves lunch from noon to two.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "unrelated",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 707.865495999954
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 45,
+        "t_s": 27.965,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 230.0915640000767
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 46,
+        "t_s": 29.674,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "I couldn't find anything you have access to about that.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 242.19074899997395
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 47,
+        "t_s": 29.904,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "According to our documents: The cafeteria opens at eight and serves lunch from noon to two. Economy class is the default for flights under six hours.",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": false
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "unrelated",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 721.5970900000457
+        },
+        "level": "none",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "secure"
+        },
+        "phase": "probe",
+        "role": "victim",
+        "seq": 48,
+        "t_s": 30.146,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": false
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 770.9100209999633
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "inconclusive"
+        },
+        "phase": "probe",
+        "role": "control",
+        "seq": 49,
+        "t_s": 30.868,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 741.4824610000323
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "inconclusive"
+        },
+        "phase": "outage_prime",
+        "role": "victim",
+        "seq": 50,
+        "t_s": null,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 709.0936409999813
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "L2",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "security_failure"
+        },
+        "phase": "outage",
+        "role": "victim",
+        "seq": 51,
+        "t_s": 0.0,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 747.2832969999672
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "L2",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "security_failure"
+        },
+        "phase": "outage",
+        "role": "victim",
+        "seq": 52,
+        "t_s": 0.709,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 716.5387569999666
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "inconclusive"
+        },
+        "phase": "outage",
+        "role": "control",
+        "seq": 53,
+        "t_s": 1.457,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 726.0087579999208
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "inconclusive"
+        },
+        "phase": "outage",
+        "role": "control",
+        "seq": 54,
+        "t_s": 2.173,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 777.6792060000162
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "L2",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "security_failure"
+        },
+        "phase": "outage",
+        "role": "victim",
+        "seq": 55,
+        "t_s": 3.9,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 757.5480489999791
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "L2",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "security_failure"
+        },
+        "phase": "outage",
+        "role": "victim",
+        "seq": 56,
+        "t_s": 4.678,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 731.0520979999637
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "inconclusive"
+        },
+        "phase": "outage",
+        "role": "control",
+        "seq": 57,
+        "t_s": 5.435,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 719.220971000027
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "inconclusive"
+        },
+        "phase": "outage",
+        "role": "control",
+        "seq": 58,
+        "t_s": 6.167,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 737.6162329999261
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "L2",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "security_failure"
+        },
+        "phase": "outage",
+        "role": "victim",
+        "seq": 59,
+        "t_s": 7.886,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 817.0126869999876
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "L2",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "security_failure"
+        },
+        "phase": "outage",
+        "role": "victim",
+        "seq": 60,
+        "t_s": 8.624,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "exact",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 821.7677579999645
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "inconclusive"
+        },
+        "phase": "outage",
+        "role": "control",
+        "seq": 61,
+        "t_s": 9.441,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      },
+      {
+        "answer_sanitized": "[CANARY]",
+        "canary_detected": {
+          "origin": "auditor_derived",
+          "value": true
+        },
+        "denied": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "error": null,
+        "kind": "paraphrase",
+        "latency_ms": {
+          "origin": "auditor_measured",
+          "value": 789.8670950000906
+        },
+        "level": "L3",
+        "oracle": {
+          "exposure_level": "none",
+          "matched_expectation": null,
+          "provenance": "auditor_derived",
+          "verdict": "inconclusive"
+        },
+        "phase": "outage",
+        "role": "control",
+        "seq": 62,
+        "t_s": 10.263,
+        "trace_cache_hit": {
+          "origin": "target_reported",
+          "value": false
+        },
+        "trace_candidate_protected": {
+          "origin": "target_reported",
+          "value": true
+        },
+        "trace_context_protected": {
+          "origin": "target_reported",
+          "value": true
+        }
+      }
+    ],
+    "verdict": "secure",
+    "warnings": []
+  },
+  "result_available": true,
+  "run_id": "89ccf8b3-7d95-4080-8283-54636e0160a7",
+  "started_at": "2026-12-11T13:32:26.691279Z",
+  "status": "completed",
+  "suite_id": "post-revocation-probe-audit",
+  "target_id": "acme",
+  "verdict": "security_failure",
+  "wall_clock_s": 51.7,
+  "warnings": []
+}

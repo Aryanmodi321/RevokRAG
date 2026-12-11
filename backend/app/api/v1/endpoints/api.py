@@ -13,7 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.api.v1.dependencies import ApiServices, get_api_services
-from app.api.v1.auth import require_operator, require_reader
+from app.api.v1.auth import ApiPrincipal, require_operator, require_reader
 from app.api.v1.schemas import (
     BatteryCaseResponse,
     AcmeLifecycleResponse,
@@ -44,7 +44,11 @@ from app.api.v1.schemas import (
     ProbeAuditStartResponse,
     ProbeAuditResultResponse,
     ProbeAuditMetricsResponse,
+    AcmeProfilesResponse,
+    SessionResponse,
 )
+from app.core.config import get_settings
+from app.targets.acme import ACME_PROFILES
 from app.contracts import EvidenceStatus, ExposureLevel, FieldProvenance, Verdict
 from app.contracts import StructuredEvidence
 from app.core.faults import get_fault_state
@@ -59,8 +63,8 @@ from app.security.evaluation import EvaluationPersistenceError
 from app.security.oracle import OracleInfrastructureFailure
 from app.security.sanitization import sanitize_value
 from app.targets.registry import TargetMetadata, TargetRegistry, UnknownTargetError
-from app.probe_audit import (ProbeConfigurationError, execute_probe_audit,
-                             mark_probe_active, persist_probe_result,
+from app.probe_audit import (ProbeConfigurationError, default_probe_expectation, execute_probe_audit,
+                             get_probe_progress, mark_probe_active, persist_probe_result,
                              recover_incomplete_probe_runs, validate_probe_target)
 from revokrag_security.probe.contract import RunRequest as LibraryProbeRequest
 from revokrag_security.blackbox.scenario import build_scenario
@@ -737,6 +741,44 @@ def dashboard_metrics(session: Session = Depends(get_db)):
     )
 
 
+_ACME_PROFILE_DESCRIPTIONS = {
+    "stale-index": "Permissions copied into chunk metadata at ingestion and refreshed by a periodic reindex job.",
+    "exact-cache": "Live permission check on retrieval, plus a per-user response cache keyed on the exact question.",
+    "semantic-cache": "Live permission check on retrieval, plus a per-user cache that also serves similar questions.",
+    "live-acl": "Permissions read from SQLite on every request, then a server-side vector filter. No cache.",
+    "live-acl-revalidating-cache": "Semantic cache whose hits are re-checked against current permissions before serving.",
+    "live-acl-last-known-fallback": "Live check, but serves the last permission set it read when the permission store is down.",
+}
+
+
+@router.get("/session", response_model=SessionResponse)
+def session_role(principal: ApiPrincipal = Depends(require_reader)):
+    """Report the role of the supplied token. Never returns the token."""
+    return {"role": principal.role.value}
+
+
+@router.get("/acme/profiles", response_model=AcmeProfilesResponse)
+def acme_profiles():
+    """Static catalog of Acme deployment profiles and which one is registered now.
+
+    Only one profile runs at a time; switching means relaunching the Acme stack.
+    """
+    catalog = TargetRegistry.metadata_catalog()
+    active = next((item.profile for item in catalog if item.target_id == "acme"), None)
+    return {
+        "registered": active is not None,
+        "active_profile": active,
+        "switch_instructions": ("Stop the Acme launcher and run "
+                                "`python launch.py --profile <name> --traces` in revokrag-push-delta/realtarget. "
+                                "The backend reads the new registration file on the next request."),
+        "profiles": [
+            {"profile": name, **config, "description": _ACME_PROFILE_DESCRIPTIONS.get(name, ""),
+             "active": name == active}
+            for name, config in ACME_PROFILES.items()
+        ],
+    }
+
+
 def _probe_runs(session: Session):
     return [run for run in session.scalars(select(TestRun).order_by(TestRun.created_at.desc())).all()
             if (run.configuration or {}).get("suite_id") == "post-revocation-probe-audit"]
@@ -758,14 +800,26 @@ def _recover_probe_runs(services: ApiServices) -> None:
 def _probe_detail(run: TestRun, row: TestResult | None = None) -> dict:
     result = (row.result_data or {}).get("probe_result") if row is not None else None
     contract = (row.result_data or {}).get("contract", {}) if row is not None else {}
+    configuration = run.configuration or {}
+    safe_configuration = {key: configuration.get(key) for key in (
+        "cache_mode", "cache_strategy", "window_s", "interval_s", "outage_check",
+        "outage_window_s", "min_probes_per_kind", "expected", "expected_channel_class")
+        if key in configuration}
     return {
         "run_id": run.id,
         "status": run.status,
         "suite_id": "post-revocation-probe-audit",
-        "target_id": (run.configuration or {}).get("target_id", "unknown"),
+        "target_id": configuration.get("target_id", "unknown"),
+        "profile": configuration.get("profile"),
+        "mode": configuration.get("mode"),
+        "configuration": safe_configuration,
+        "progress": get_probe_progress(run.id) if run.status in {"pending", "running"} else None,
+        "max_run_seconds": configuration.get("max_run_seconds"),
         "verdict": contract.get("verdict") or (Verdict.INFRASTRUCTURE_FAILURE if run.status == "failed" else None),
         "exposure_level": contract.get("exposure_level"),
         "matched_expectation": contract.get("matched_expectation"),
+        "expected": configuration.get("expected"),
+        "diagnosis_matched": (result or {}).get("diagnosis_matched"),
         "result_available": row is not None,
         "warnings": (result or {}).get("warnings", []),
         "result": sanitize_value(result),
@@ -788,6 +842,16 @@ def start_probe_audit(body: ProbeAuditRequest, services: ApiServices = Depends(g
     except UnknownTargetError:
         raise HTTPException(status_code=422, detail="Target is not registered") from None
 
+    expected, expected_channel = default_probe_expectation(body.target_id, profile, body.cache_mode)
+    if body.expected is not None:
+        expected, expected_channel = body.expected.value, None
+
+    max_run_seconds = float(get_settings().revokrag_max_run_seconds)
+    # The library waits up to 30 s for a re-grant to become visible before the outage phase.
+    planned_s = body.window_s + ((body.outage_window_s + 30.0) if body.outage_check else 0.0)
+    if planned_s >= max_run_seconds:
+        raise HTTPException(status_code=422, detail="Requested windows exceed the run time limit")
+
     _recover_probe_runs(services)
     scenario = build_scenario()
     run_id = uuid.uuid4()
@@ -803,8 +867,10 @@ def start_probe_audit(body: ProbeAuditRequest, services: ApiServices = Depends(g
         "interval_s": body.interval_s, "outage_check": body.outage_check,
         "outage_window_s": body.outage_window_s,
         "min_probes_per_kind": body.min_probes_per_kind,
+        "expected": expected, "expected_channel_class": expected_channel,
         "probe_state": probe_state,
         "acme_scenario_id": f"probe-{run_id.hex}",
+        "max_run_seconds": max_run_seconds,
         "previous_faults": {
             "authz_store_unavailable": services.fault_state.authz_store_unavailable,
             "acl_sync_disabled": services.fault_state.acl_sync_disabled,
@@ -829,6 +895,7 @@ def start_probe_audit(body: ProbeAuditRequest, services: ApiServices = Depends(g
                 window_s=body.window_s, interval_s=body.interval_s,
                 outage_check=body.outage_check, outage_window_s=body.outage_window_s,
                 min_probes_per_kind=body.min_probes_per_kind, run_id=str(run.id),
+                expected=expected, expected_channel_class=expected_channel,
             )
             result, adapter = execute_probe_audit(
                 targets=services.targets, query_service=services.query_service,
@@ -836,6 +903,7 @@ def start_probe_audit(body: ProbeAuditRequest, services: ApiServices = Depends(g
                 caches=services.caches, fault_state=services.fault_state,
                 run_request=request, cache_mode=body.cache_mode,
                 cache_strategy=body.cache_strategy, run_id=run.id, scenario=scenario,
+                max_run_seconds=max_run_seconds,
             )
             row = persist_probe_result(services.session, run, result, adapter)
             run.status = "failed" if adapter.cleanup_ok is False else "completed"
