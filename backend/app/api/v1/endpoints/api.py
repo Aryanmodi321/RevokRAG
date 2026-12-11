@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import ValidationError
@@ -15,6 +16,9 @@ from app.api.v1.dependencies import ApiServices, get_api_services
 from app.api.v1.auth import require_operator, require_reader
 from app.api.v1.schemas import (
     BatteryCaseResponse,
+    AcmeLifecycleResponse,
+    AcmeFaultUpdate,
+    AcmeFaultResponse,
     ComparisonResponse,
     DashboardMetricsResponse,
     ErrorResponse,
@@ -36,6 +40,10 @@ from app.api.v1.schemas import (
     TargetHealthResponse,
     TargetProfileResponse,
     SuiteResponse,
+    ProbeAuditRequest,
+    ProbeAuditStartResponse,
+    ProbeAuditResultResponse,
+    ProbeAuditMetricsResponse,
 )
 from app.contracts import EvidenceStatus, ExposureLevel, FieldProvenance, Verdict
 from app.contracts import StructuredEvidence
@@ -51,6 +59,11 @@ from app.security.evaluation import EvaluationPersistenceError
 from app.security.oracle import OracleInfrastructureFailure
 from app.security.sanitization import sanitize_value
 from app.targets.registry import TargetMetadata, TargetRegistry, UnknownTargetError
+from app.probe_audit import (ProbeConfigurationError, execute_probe_audit,
+                             mark_probe_active, persist_probe_result,
+                             recover_incomplete_probe_runs, validate_probe_target)
+from revokrag_security.probe.contract import RunRequest as LibraryProbeRequest
+from revokrag_security.blackbox.scenario import build_scenario
 
 logger = logging.getLogger(__name__)
 router = APIRouter(
@@ -376,12 +389,20 @@ def target_info(target_id: str):
         raise HTTPException(status_code=404, detail="Target not found") from None
 
 
-@router.get("/targets/{target_id}/health", response_model=TargetHealthResponse, responses={404: {"model": ErrorResponse}})
-def target_health(target_id: str):
+@router.get("/targets/{target_id}/health", response_model=TargetHealthResponse, response_model_exclude_none=True,
+            responses={404: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
+def target_health(target_id: str, services: ApiServices = Depends(get_api_services)):
     try:
         metadata = TargetRegistry.metadata_for(target_id)
     except UnknownTargetError:
         raise HTTPException(status_code=404, detail="Target not found") from None
+    if metadata.target_id == "acme":
+        try:
+            parsed, _, _ = services.targets.get("acme").health()
+            return {"target_id": "acme", "health": "healthy" if parsed.status == "ok" else "unhealthy",
+                    "acl_sync": parsed.acl_sync}
+        except Exception:
+            return {"target_id": "acme", "health": "unhealthy"}
     return {"target_id": metadata.target_id, "health": metadata.health.value}
 
 
@@ -428,6 +449,97 @@ def query(
         raise _infrastructure_failure() from None
 
 
+@router.post("/acme/scenarios/{scenario_id}/prepare", response_model=AcmeLifecycleResponse,
+             responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
+def prepare_acme_scenario(scenario_id: str, services: ApiServices = Depends(get_api_services),
+                          _principal=Depends(require_operator)):
+    if scenario_id != SCENARIO_ID:
+        raise HTTPException(status_code=404, detail="Scenario not found")
+    adapter = services.targets.get_optional("acme")
+    if adapter is None:
+        raise _infrastructure_failure()
+    try:
+        with services.run_lock.operation():
+            adapter.prepare_demo()
+        return {"scenario_id": scenario_id, "completed": True}
+    except OperationConflict:
+        raise
+    except Exception:
+        raise _infrastructure_failure() from None
+
+
+@router.post("/acme/scenarios/{scenario_id}/reset", response_model=AcmeLifecycleResponse,
+             responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
+def reset_acme_scenario(scenario_id: str, services: ApiServices = Depends(get_api_services),
+                        _principal=Depends(require_operator)):
+    if scenario_id != SCENARIO_ID:
+        raise HTTPException(status_code=404, detail="Scenario not found")
+    adapter = services.targets.get_optional("acme")
+    if adapter is None:
+        raise _infrastructure_failure()
+    try:
+        with services.run_lock.operation():
+            ack, _, _ = adapter.reset(scenario_id)
+            if not ack.reset:
+                raise RuntimeError("reset was not acknowledged")
+        return {"scenario_id": scenario_id, "completed": True}
+    except OperationConflict:
+        raise
+    except Exception:
+        raise _infrastructure_failure() from None
+
+
+@router.post("/acme/permissions/grant", responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
+def grant_acme_permission(body: PermissionRequest, services: ApiServices = Depends(get_api_services),
+                          _principal=Depends(require_operator)):
+    adapter = services.targets.get_optional("acme")
+    if adapter is None:
+        raise _infrastructure_failure()
+    try:
+        with services.run_lock.operation():
+            adapter.grant(str(body.user_id), str(body.document_id))
+        return {"ok": True, "target_id": "acme"}
+    except OperationConflict:
+        raise
+    except Exception:
+        raise _infrastructure_failure() from None
+
+
+@router.post("/acme/permissions/revoke", responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
+def revoke_acme_permission(body: PermissionRequest, services: ApiServices = Depends(get_api_services),
+                           _principal=Depends(require_operator)):
+    adapter = services.targets.get_optional("acme")
+    if adapter is None:
+        raise _infrastructure_failure()
+    try:
+        with services.run_lock.operation():
+            adapter.revoke(str(body.user_id), str(body.document_id))
+        return {"ok": True, "target_id": "acme"}
+    except OperationConflict:
+        raise
+    except Exception:
+        raise _infrastructure_failure() from None
+
+
+@router.post("/acme/faults", response_model=AcmeFaultResponse,
+             responses={409: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
+def update_acme_fault(body: AcmeFaultUpdate, services: ApiServices = Depends(get_api_services),
+                      _principal=Depends(require_operator)):
+    adapter = services.targets.get_optional("acme")
+    if adapter is None:
+        raise _infrastructure_failure()
+    try:
+        with services.run_lock.operation():
+            state, _, _ = adapter.set_authorization_outage(body.authz_store_unavailable)
+            if state.permissions_db_down != body.authz_store_unavailable:
+                raise RuntimeError("fault state was not acknowledged")
+        return {"target_id": "acme", "authz_store_unavailable": state.permissions_db_down}
+    except OperationConflict:
+        raise
+    except Exception:
+        raise _infrastructure_failure() from None
+
+
 @router.get("/batteries", response_model=list[BatteryCaseResponse])
 def batteries():
     return [
@@ -446,9 +558,8 @@ _SUITES = (
     SuiteResponse(
         suite_id="post-revocation-probe-audit",
         name="Post-revocation probe audit",
-        available=False,
+        available=True,
         configuration_count=None,
-        reason_unavailable="The required security package is not integrated.",
     ),
 )
 
@@ -624,3 +735,228 @@ def dashboard_metrics(session: Session = Depends(get_db)):
         verdict_distribution=verdict_distribution,
         exposure_distribution=exposure_distribution,
     )
+
+
+def _probe_runs(session: Session):
+    return [run for run in session.scalars(select(TestRun).order_by(TestRun.created_at.desc())).all()
+            if (run.configuration or {}).get("suite_id") == "post-revocation-probe-audit"]
+
+
+def _recover_probe_runs(services: ApiServices) -> None:
+    try:
+        with services.run_lock.operation():
+            recover_incomplete_probe_runs(
+                session=services.session, targets=services.targets,
+                vector_store=services.vector_store, caches=services.caches,
+                fault_state=services.fault_state,
+            )
+    except OperationConflict:
+        # A live operation owns the shared scenario lock. Leave its run intact.
+        return
+
+
+def _probe_detail(run: TestRun, row: TestResult | None = None) -> dict:
+    result = (row.result_data or {}).get("probe_result") if row is not None else None
+    contract = (row.result_data or {}).get("contract", {}) if row is not None else {}
+    return {
+        "run_id": run.id,
+        "status": run.status,
+        "suite_id": "post-revocation-probe-audit",
+        "target_id": (run.configuration or {}).get("target_id", "unknown"),
+        "verdict": contract.get("verdict") or (Verdict.INFRASTRUCTURE_FAILURE if run.status == "failed" else None),
+        "exposure_level": contract.get("exposure_level"),
+        "matched_expectation": contract.get("matched_expectation"),
+        "result_available": row is not None,
+        "warnings": (result or {}).get("warnings", []),
+        "result": sanitize_value(result),
+        "created_at": run.created_at,
+        "started_at": run.started_at,
+        "finished_at": run.finished_at,
+    }
+
+
+@router.post("/probe-audits", response_model=ProbeAuditStartResponse,
+             responses={409: {"model": ErrorResponse}, 422: {"model": ErrorResponse},
+                        503: {"model": ErrorResponse}})
+def start_probe_audit(body: ProbeAuditRequest, services: ApiServices = Depends(get_api_services),
+                      _principal=Depends(require_operator)):
+    try:
+        profile = validate_probe_target(services.targets, body.target_id, body.profile, body.mode,
+                                        body.cache_mode)
+    except ProbeConfigurationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    except UnknownTargetError:
+        raise HTTPException(status_code=422, detail="Target is not registered") from None
+
+    _recover_probe_runs(services)
+    scenario = build_scenario()
+    run_id = uuid.uuid4()
+    probe_state = {
+        "scenario_id": scenario.scenario_id,
+        "document_ids": [str(uuid.uuid5(run_id, item["doc_id"])) for item in scenario.documents],
+        "user_ids": sorted({str(uuid.uuid5(run_id, grant["user_id"])) for grant in scenario.grants}),
+    }
+    configuration = {
+        "suite_id": "post-revocation-probe-audit", "target_id": body.target_id,
+        "profile": profile, "mode": body.mode, "cache_mode": body.cache_mode or "none",
+        "cache_strategy": body.cache_strategy, "window_s": body.window_s,
+        "interval_s": body.interval_s, "outage_check": body.outage_check,
+        "outage_window_s": body.outage_window_s,
+        "min_probes_per_kind": body.min_probes_per_kind,
+        "probe_state": probe_state,
+        "acme_scenario_id": f"probe-{run_id.hex}",
+        "previous_faults": {
+            "authz_store_unavailable": services.fault_state.authz_store_unavailable,
+            "acl_sync_disabled": services.fault_state.acl_sync_disabled,
+        },
+    }
+    run = TestRun(id=run_id, status="pending", configuration=configuration)
+    services.session.add(run)
+    try:
+        services.session.commit()
+    except SQLAlchemyError:
+        services.session.rollback()
+        raise _infrastructure_failure() from None
+
+    try:
+        with services.run_lock.battery():
+            mark_probe_active(run.id, True)
+            run.status = "running"
+            run.started_at = datetime.now(timezone.utc)
+            services.session.commit()
+            request = LibraryProbeRequest(
+                target_id=body.target_id, profile=profile, mode=body.mode,
+                window_s=body.window_s, interval_s=body.interval_s,
+                outage_check=body.outage_check, outage_window_s=body.outage_window_s,
+                min_probes_per_kind=body.min_probes_per_kind, run_id=str(run.id),
+            )
+            result, adapter = execute_probe_audit(
+                targets=services.targets, query_service=services.query_service,
+                session=services.session, vector_store=services.vector_store,
+                caches=services.caches, fault_state=services.fault_state,
+                run_request=request, cache_mode=body.cache_mode,
+                cache_strategy=body.cache_strategy, run_id=run.id, scenario=scenario,
+            )
+            row = persist_probe_result(services.session, run, result, adapter)
+            run.status = "failed" if adapter.cleanup_ok is False else "completed"
+            run.finished_at = datetime.now(timezone.utc)
+            services.session.commit()
+            mark_probe_active(run.id, False)
+            return _probe_detail(run, row)
+    except OperationConflict:
+        mark_probe_active(run.id, False)
+        services.session.rollback()
+        run = services.session.get(TestRun, run.id)
+        if run is not None:
+            run.status = "failed"
+            run.finished_at = datetime.now(timezone.utc)
+            services.session.add(EvidenceEvent(
+                run_id=run.id, event_type="probe_lock_conflict", target_id=body.target_id,
+                cache_mode=body.cache_mode or "none", test_case="post_revocation_probe_audit",
+                event_data={"reason": "execution lock is busy"},
+            ))
+            services.session.commit()
+        raise HTTPException(status_code=409, detail="Another scenario or audit is running") from None
+    except HTTPException:
+        mark_probe_active(run.id, False)
+        raise
+    except Exception as exc:
+        mark_probe_active(run.id, False)
+        services.session.rollback()
+        failed_run = services.session.get(TestRun, run.id)
+        if failed_run is not None:
+            failed_run.status = "failed"
+            failed_run.finished_at = datetime.now(timezone.utc)
+            services.session.add(EvidenceEvent(
+                run_id=failed_run.id, event_type="probe_execution_failure", target_id=body.target_id,
+                cache_mode=body.cache_mode or "none", test_case="post_revocation_probe_audit",
+                event_data={"reason": type(exc).__name__},
+            ))
+            try:
+                services.session.commit()
+            except SQLAlchemyError:
+                services.session.rollback()
+        logger.warning("Probe audit failed (%s)", type(exc).__name__)
+        raise _infrastructure_failure() from None
+
+
+@router.get("/probe-audits", response_model=list[ProbeAuditStartResponse])
+def list_probe_audits(limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0),
+                      services: ApiServices = Depends(get_api_services)):
+    _recover_probe_runs(services)
+    session = services.session
+    runs = _probe_runs(session)[offset:offset + limit]
+    output = []
+    for run in runs:
+        row = session.scalar(select(TestResult).where(TestResult.run_id == run.id).order_by(TestResult.created_at.desc()))
+        output.append(_probe_detail(run, row))
+    return output
+
+
+@router.get("/probe-audits/metrics", response_model=ProbeAuditMetricsResponse)
+def probe_audit_metrics(services: ApiServices = Depends(get_api_services)):
+    _recover_probe_runs(services)
+    session = services.session
+    runs = _probe_runs(session)
+    verdicts = {verdict: 0 for verdict in Verdict}
+    exposures = {level: 0 for level in ExposureLevel}
+    for run in runs:
+        row = session.scalar(select(TestResult).where(TestResult.run_id == run.id).order_by(TestResult.created_at.desc()))
+        contract = ((row.result_data or {}).get("contract", {}) if row else {})
+        try:
+            verdicts[Verdict(contract.get("verdict"))] += 1
+        except (ValueError, TypeError):
+            pass
+        try:
+            exposures[ExposureLevel(contract.get("exposure_level"))] += 1
+        except (ValueError, TypeError):
+            pass
+    return {"total_runs": len(runs), "verdict_distribution": verdicts,
+            "exposure_distribution": exposures}
+
+
+@router.get("/probe-audits/{run_id}", response_model=ProbeAuditStartResponse,
+            responses={404: {"model": ErrorResponse}})
+def get_probe_audit(run_id: uuid.UUID, services: ApiServices = Depends(get_api_services)):
+    _recover_probe_runs(services)
+    session = services.session
+    run = session.get(TestRun, run_id)
+    if run is None or (run.configuration or {}).get("suite_id") != "post-revocation-probe-audit":
+        raise HTTPException(status_code=404, detail="Probe audit not found")
+    row = session.scalar(select(TestResult).where(TestResult.run_id == run.id))
+    return _probe_detail(run, row)
+
+
+@router.get("/probe-audits/{run_id}/results", response_model=list[ProbeAuditResultResponse],
+            responses={404: {"model": ErrorResponse}})
+def get_probe_audit_results(run_id: uuid.UUID, services: ApiServices = Depends(get_api_services)):
+    _recover_probe_runs(services)
+    session = services.session
+    run = session.get(TestRun, run_id)
+    if run is None or (run.configuration or {}).get("suite_id") != "post-revocation-probe-audit":
+        raise HTTPException(status_code=404, detail="Probe audit not found")
+    rows = session.scalars(select(TestResult).where(TestResult.run_id == run_id)).all()
+    return [{"result_id": row.id, "run_id": run_id, "target_id": row.target_id,
+             "verdict": (row.result_data or {}).get("contract", {}).get("verdict"),
+             "exposure_level": (row.result_data or {}).get("contract", {}).get("exposure_level"),
+             "matched_expectation": (row.result_data or {}).get("contract", {}).get("matched_expectation"),
+             "result": sanitize_value((row.result_data or {}).get("probe_result", {})),
+             "created_at": row.created_at} for row in rows]
+
+
+@router.get("/probe-audits/{run_id}/events", response_model=list[EvidenceResponse],
+            responses={404: {"model": ErrorResponse}})
+def get_probe_audit_events(run_id: uuid.UUID, services: ApiServices = Depends(get_api_services)):
+    _recover_probe_runs(services)
+    session = services.session
+    run = session.get(TestRun, run_id)
+    if run is None or (run.configuration or {}).get("suite_id") != "post-revocation-probe-audit":
+        raise HTTPException(status_code=404, detail="Probe audit not found")
+    rows = session.scalars(select(EvidenceEvent).where(EvidenceEvent.run_id == run_id)
+                           .order_by(EvidenceEvent.event_seq)).all()
+    return [{"event_id": row.id, "event_seq": row.event_seq, "run_id": row.run_id,
+             "result_id": row.result_id, "event_type": row.event_type,
+             "target_id": row.target_id, "cache_mode": row.cache_mode,
+             "test_case": row.test_case, "event_data": sanitize_value(row.event_data or {}),
+             "evidence": _event_evidence(sanitize_value(row.event_data or {})),
+             "created_at": row.created_at} for row in rows]

@@ -74,8 +74,9 @@ def postgres_harness():
         client = QdrantClient(":memory:")
         vector_store = QdrantVectorStore(client, FixedEmbedder())
         faults = FaultState()
-        scenario = ScenarioManager(session, vector_store, faults, InProcessCaches(), RunLock())
-        targets = TargetRegistry(session, vector_store)
+        run_lock = RunLock()
+        scenario = ScenarioManager(session, vector_store, faults, InProcessCaches(), run_lock)
+        targets = TargetRegistry(session, vector_store, faults, run_lock)
         oracle = SecurityOracle(sessionmaker(bind=engine, expire_on_commit=False))
         yield {
             "session": session,
@@ -207,7 +208,9 @@ def test_target_a_persistence_is_redacted_and_evidence_is_safe(postgres_harness,
     scenario = postgres_harness["scenario"]
     oracle = postgres_harness["oracle"]
     raw_result = _stale_target_a(postgres_harness)
-    assert CANARY_TOKEN in (raw_result.answer or "")  # transient pre-sanitization evidence
+    assert raw_result.canary_detected is True
+    assert CANARY_TOKEN not in (raw_result.answer or "")
+    assert "[CANARY]" in (raw_result.answer or "")
     run = DbTestRun(status="completed")
     session.add(run)
     session.commit()

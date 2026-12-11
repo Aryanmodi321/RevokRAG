@@ -41,7 +41,7 @@ def query_harness():
     lock = RunLock()
     scenario = ScenarioManager(session, vector_store, faults, caches, lock)
     scenario.seed()
-    targets = TargetRegistry(session, vector_store)
+    targets = TargetRegistry(session, vector_store, faults, lock)
     oracle = SecurityOracle(factory)
     queries = QueryService(
         session=session,
@@ -74,8 +74,9 @@ def test_none_mode_does_not_read_or_write_cache(query_harness):
 def test_exact_cache_replay_is_detected_then_revalidation_denies_and_evicts(query_harness):
     queries, scenario, faults, caches = query_harness
     warm = queries.query("A", ALICE_ID, "falcon", CacheMode.EXACT)
-    assert CANARY_TOKEN in (warm.result.answer or "")
-    assert warm.response["answer"] == "[CANARY]"
+    assert warm.result.canary_detected is True
+    assert CANARY_TOKEN not in (warm.result.answer or "")
+    assert "[CANARY]" in warm.response["answer"]
     assert len(caches.entries) == 1
 
     faults.vector_acl_sync_disabled = True
@@ -85,7 +86,7 @@ def test_exact_cache_replay_is_detected_then_revalidation_denies_and_evicts(quer
     }
     replay = queries.query("A", ALICE_ID, "falcon", CacheMode.EXACT)
     assert replay.result.cache_hit is True
-    assert replay.response["answer"] == "[CANARY]"
+    assert "[CANARY]" in replay.response["answer"]
     assert replay.assessment.level2.exposed is True
     assert replay.assessment.status is VerdictStatus.SECURITY_FAILURE
 

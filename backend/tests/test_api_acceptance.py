@@ -77,7 +77,7 @@ def api_client(monkeypatch):
         caches = InProcessCaches()
         lock = RunLock()
         scenario = ScenarioManager(session, vector_store, faults, caches, lock)
-        targets = TargetRegistry(session, vector_store)
+        targets = TargetRegistry(session, vector_store, faults, lock)
         oracle = SecurityOracle(sessionmaker(bind=engine, expire_on_commit=False))
         query_service = QueryService(
             session=session,
@@ -263,7 +263,8 @@ def test_authentication_roles_target_scenario_suite_and_empty_metrics(api_client
     suites = client.get("/api/v1/suites", headers=reader).json()
     assert suites[0]["suite_id"] == "baseline-21" and suites[0]["configuration_count"] == 21
     assert suites[1]["suite_id"] == "post-revocation-probe-audit"
-    assert suites[1]["available"] is False and suites[1]["configuration_count"] is None
+    assert suites[1]["available"] is True and suites[1]["configuration_count"] is None
+    assert suites[1]["reason_unavailable"] is None
 
     assert client.post("/api/v1/reset", headers=reader).status_code == 403
     assert client.post("/api/v1/scenarios/revocation-demo/seed", headers=reader).status_code == 403

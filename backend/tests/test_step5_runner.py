@@ -44,7 +44,7 @@ def _runner_harness():
     lock = RunLock()
     scenario = ScenarioManager(session, vector_store, faults, caches, lock)
     scenario.seed()
-    targets = TargetRegistry(session, vector_store)
+    targets = TargetRegistry(session, vector_store, faults, lock)
     oracle = SecurityOracle(factory)
     queries = QueryService(
         session=session,

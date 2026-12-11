@@ -14,6 +14,7 @@ from app.permissions import AuthorizationUnavailable, PermissionManager
 from app.security.evaluation import sanitized_evaluation_payload
 from app.security.oracle import ExposureAssessment, SecurityOracle
 from app.security.sanitization import sanitize_answer
+from revokrag_security.types import CANARY_MARKER
 from app.targets.protocol import CacheMode, DenialReason, TargetResult, TraceEvent
 from app.targets.registry import TargetRegistry
 from app.vector_store import QdrantVectorStore
@@ -61,7 +62,9 @@ class QueryService:
     ) -> QueryExecution:
         mode = CacheMode(cache_mode)
         started = perf_counter()
-        if mode is CacheMode.NONE:
+        target = self._targets.get(target_id)
+        native_cache = bool(getattr(target, "uses_native_cache", False))
+        if mode is CacheMode.NONE and not native_cache:
             execution = self._query_while_locked(target_id, user_id, query, mode, cache_strategy)
         else:
             with self._run_lock.operation(battery_owner=True):
@@ -79,10 +82,14 @@ class QueryService:
         cache_strategy: CacheStrategy = "exact",
     ) -> QueryExecution:
         mode = CacheMode(cache_mode)
+        adapter = self._targets.get(target_id)
+        native_cache = bool(getattr(adapter, "uses_native_cache", False))
+        if native_cache and mode is not CacheMode.NONE:
+            raise ValueError("Acme caching is selected by its registered profile")
         strategy = (
             cache_strategy if mode is CacheMode.REVALIDATING else mode.value
         )
-        entry, embedding = self._find_entry(user_id, target_id, query, strategy)
+        entry, embedding = (None, None) if native_cache else self._find_entry(user_id, target_id, query, strategy)
         if entry is not None:
             if mode is CacheMode.REVALIDATING:
                 result = self._revalidate_entry(entry)
@@ -98,7 +105,7 @@ class QueryService:
             mode,
             self._fault_state,
         )
-        if mode is not CacheMode.NONE:
+        if mode is not CacheMode.NONE and not native_cache:
             self._store_if_cacheable(
                 result,
                 user_id,
@@ -168,6 +175,9 @@ class QueryService:
             source_doc_ids=list(entry.source_doc_ids),
             timings_ms={},
             trace=[TraceEvent("cache", f"{entry.strategy}_cache_hit")],
+            canary_detected=CANARY_MARKER in entry.answer,
+            canary_doc_ids=list(entry.source_doc_ids) if CANARY_MARKER in entry.answer else [],
+            canary_detection_source="backend_user_scoped_cache_marker" if CANARY_MARKER in entry.answer else None,
         )
 
     def _store_if_cacheable(

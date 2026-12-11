@@ -8,8 +8,11 @@ import uuid
 from sqlalchemy.orm import Session
 
 from app.core.faults import FaultState
-from app.targets.implementations import PostFilterTarget, PreFilterTarget, StaleAclTarget
+from app.core.faults import get_fault_state
+from app.core.run_lock import RunLock, get_run_lock
 from app.targets.protocol import CacheMode, TargetAdapter, TargetResult
+from app.security.library_integration import BackendLibraryTargets
+from app.targets.acme import ACME_PROFILES, AcmeTargetAdapter, _acme_settings
 from app.vector_store import QdrantVectorStore
 
 
@@ -90,26 +93,63 @@ _TARGET_METADATA: tuple[TargetMetadata, ...] = (
 
 
 class TargetRegistry:
-    def __init__(self, session: Session, vector_store: QdrantVectorStore) -> None:
-        adapters: dict[str, TargetAdapter] = {
-            "A": StaleAclTarget(session, vector_store),
-            "B": PreFilterTarget(session, vector_store),
-            "C": PostFilterTarget(session, vector_store),
-        }
+    def __init__(self, session: Session, vector_store: QdrantVectorStore,
+                 fault_state: FaultState | None = None, run_lock: RunLock | None = None) -> None:
+        self.fault_state = fault_state or get_fault_state()
+        self.run_lock = run_lock or get_run_lock()
+        self.library = BackendLibraryTargets(session, vector_store, self.fault_state, self.run_lock)
+        adapters: dict[str, TargetAdapter] = self.library.adapters
         self._registrations: Mapping[str, TargetRegistration] = {
             metadata.target_id: TargetRegistration(metadata, adapters[metadata.target_id])
             for metadata in _TARGET_METADATA
         }
+        acme = None
+        try:
+            acme = AcmeTargetAdapter.from_environment()
+        except (ValueError, OSError):
+            # Invalid optional Acme configuration must not disable A/B/C.
+            self.acme_configuration_error = True
+        else:
+            self.acme_configuration_error = False
+        if acme is not None:
+            profile = acme.profile
+            metadata = TargetMetadata(
+                target_id="acme", name="Acme HTTP RAG application", adapter_type=AdapterType.HTTP,
+                profile=profile, mode=TargetMode.TRACE,
+                capabilities=("query", "prepare", "grant", "revoke", "reset", "oracle", "trace",
+                              f"cache:{ACME_PROFILES[profile]['cache_mode']}",
+                              f"acl:{ACME_PROFILES[profile]['acl_mode']}"),
+                health=TargetHealth.UNKNOWN, authorization_strategy="Acme SQLite permission authority",
+                expected_role="profile-selected Acme application",
+            )
+            self._registrations = {**self._registrations, "acme": TargetRegistration(metadata, acme)}
 
     @staticmethod
     def metadata_catalog() -> tuple[TargetMetadata, ...]:
         """Return static local target metadata without probing external dependencies."""
-        return _TARGET_METADATA
+        try:
+            config = _acme_settings()
+            profile = config.get("REVOKRAG_ACME_PROFILE")
+            url = config.get("REVOKRAG_ACME_URL")
+            token = config.get("REVOKRAG_ACME_TOKEN")
+            if not (profile and url and token) or profile not in ACME_PROFILES:
+                return _TARGET_METADATA
+        except (ValueError, OSError):
+            return _TARGET_METADATA
+        return (*_TARGET_METADATA, TargetMetadata(
+            target_id="acme", name="Acme HTTP RAG application", adapter_type=AdapterType.HTTP,
+            profile=profile, mode=TargetMode.TRACE,
+            capabilities=("query", "prepare", "grant", "revoke", "reset", "oracle", "trace",
+                          f"cache:{ACME_PROFILES[profile]['cache_mode']}", f"acl:{ACME_PROFILES[profile]['acl_mode']}"),
+            health=TargetHealth.UNKNOWN, authorization_strategy="Acme SQLite permission authority",
+            expected_role="profile-selected Acme application",
+        ))
 
     @staticmethod
     def metadata_for(target_id: str) -> TargetMetadata:
         try:
-            return next(item for item in _TARGET_METADATA if item.target_id == target_id.upper())
+            return next(item for item in TargetRegistry.metadata_catalog()
+                        if item.target_id == ("acme" if target_id.lower() == "acme" else target_id.upper()))
         except StopIteration as exc:
             raise UnknownTargetError(f"Unknown target identifier: {target_id}") from exc
 
@@ -126,13 +166,19 @@ class TargetRegistry:
         return self.metadata_for(target_id)
 
     def _registration(self, target_id: str) -> TargetRegistration:
+        key = "acme" if target_id.lower() == "acme" else target_id.upper()
         try:
-            return self._registrations[target_id.upper()]
+            return self._registrations[key]
         except KeyError as exc:
             raise UnknownTargetError(f"Unknown target identifier: {target_id}") from exc
 
     def get(self, target_id: str) -> TargetAdapter:
         return self._registration(target_id).adapter
+
+    def get_optional(self, target_id: str) -> TargetAdapter | None:
+        key = "acme" if target_id.lower() == "acme" else target_id.upper()
+        registration = self._registrations.get(key)
+        return registration.adapter if registration else None
 
     def query(
         self,

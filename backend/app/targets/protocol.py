@@ -40,6 +40,10 @@ class TargetResult:
     source_doc_ids: list[uuid.UUID] = field(default_factory=list)
     timings_ms: dict[str, float] = field(default_factory=dict)
     trace: list[TraceEvent] = field(default_factory=list)
+    # Safe, transient canary handoff; identifiers only, never answer text.
+    canary_detected: bool = False
+    canary_doc_ids: list[uuid.UUID] = field(default_factory=list)
+    canary_detection_source: str | None = None
 
 
 @runtime_checkable

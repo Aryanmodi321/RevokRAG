@@ -112,7 +112,7 @@ class FaultResponse(BaseModel):
 
 
 class QueryRequest(BaseModel):
-    target_id: Literal["A", "B", "C"]
+    target_id: str = Field(pattern=r"^(A|B|C|acme)$")
     user_id: uuid.UUID
     query: str = Field(min_length=1, max_length=2000)
     cache_mode: CacheMode = CacheMode.NONE
@@ -139,7 +139,7 @@ class QueryResponse(BaseModel):
 
 
 class TargetResponse(BaseModel):
-    target_id: Literal["A", "B", "C"]
+    target_id: str
     name: str
     adapter_type: Literal["reference", "http"]
     profile: str | None
@@ -151,18 +151,34 @@ class TargetResponse(BaseModel):
 
 
 class TargetHealthResponse(BaseModel):
-    target_id: Literal["A", "B", "C"]
+    target_id: str
     health: Literal["healthy", "unhealthy", "unknown"]
+    acl_sync: dict[str, Any] | None = None
 
 
 class TargetCapabilitiesResponse(BaseModel):
-    target_id: Literal["A", "B", "C"]
+    target_id: str
     capabilities: list[str]
 
 
 class TargetProfileResponse(BaseModel):
-    target_id: Literal["A", "B", "C"]
+    target_id: str
     profile: str | None
+
+
+class AcmeLifecycleResponse(BaseModel):
+    target_id: Literal["acme"] = "acme"
+    scenario_id: str
+    completed: bool
+
+
+class AcmeFaultUpdate(BaseModel):
+    authz_store_unavailable: bool
+
+
+class AcmeFaultResponse(BaseModel):
+    target_id: Literal["acme"] = "acme"
+    authz_store_unavailable: bool
 
 
 class SuiteResponse(BaseModel):
@@ -181,6 +197,50 @@ class DashboardMetricsResponse(BaseModel):
     unsupported_runs: int
     infrastructure_failure_runs: int
     unclassified_runs: int
+    verdict_distribution: dict[Verdict, int]
+    exposure_distribution: dict[ExposureLevel, int]
+
+
+class ProbeAuditRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    target_id: Literal["A", "B", "C", "acme"]
+    profile: str | None = None
+    mode: Literal["black-box", "trace-assisted"] = "trace-assisted"
+    cache_mode: Literal["none", "exact", "semantic", "revalidating"] | None = None
+    cache_strategy: Literal["exact", "semantic"] = "exact"
+    window_s: float = Field(default=5.0, gt=0, le=120)
+    interval_s: float = Field(default=1.0, ge=0, le=10)
+    outage_check: bool = True
+    outage_window_s: float = Field(default=2.0, gt=0, le=60)
+    min_probes_per_kind: int = Field(default=2, ge=1, le=20)
+
+
+class ProbeAuditStartResponse(BaseModel):
+    run_id: uuid.UUID
+    status: str
+    suite_id: Literal["post-revocation-probe-audit"]
+    target_id: str
+    verdict: Verdict | None = None
+    exposure_level: ExposureLevel | None = None
+    matched_expectation: bool | None = None
+    result_available: bool
+    warnings: list[str] = Field(default_factory=list)
+
+
+class ProbeAuditResultResponse(BaseModel):
+    result_id: uuid.UUID
+    run_id: uuid.UUID
+    target_id: str
+    verdict: Verdict | None
+    exposure_level: ExposureLevel | None
+    matched_expectation: bool | None
+    result: dict[str, Any]
+    created_at: datetime
+
+
+class ProbeAuditMetricsResponse(BaseModel):
+    total_runs: int
     verdict_distribution: dict[Verdict, int]
     exposure_distribution: dict[ExposureLevel, int]
 

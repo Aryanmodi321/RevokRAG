@@ -150,3 +150,96 @@ Validation run from `backend/` using `.venv\Scripts\python.exe` and the configur
 - `git diff --check` — passed.
 
 Batch 2 status: implementation and PostgreSQL acceptance validation complete. Implementation commit: `f6556a91744c0adbfcfce64553f531333a0f0933` on `backend-dev`. The post-commit full suite passed (61 passed, 0 failed, 0 skipped; one Starlette/httpx deprecation warning). The commit was not pushed. The existing untracked root `.gitignore` remains unchanged and excluded. The shared API executes the battery synchronously in the request; asynchronous job status and distributed execution remain out of scope.
+
+## I3 — Acme HTTP target integration: IMPLEMENTED, awaiting review
+
+- Registered Acme as one optional `acme` backend target with six declared profiles. The backend uses the security library's `HttpTargetAdapter`, retaining its SSRF validation, explicit local allowlist, timeouts, response-size cap, redirect refusal, and bearer-token-only transport. Runtime capabilities and profile configuration are checked before query/lifecycle execution.
+- Added the Acme adapter to the existing backend query path. Acme uses its selected native cache profile; backend-owned query caches are bypassed and the shared operation lock protects cache-changing Acme queries. Acme target failures do not change the A/B/C adapters or baseline.
+- Added operator-only Acme scenario prepare/reset, permission grant/revoke, and authorization-fault routes. Acme's SQLite permission store remains separate from PostgreSQL. An authenticated read-only audit endpoint queries Acme's own SQLite state directly, bypassing the simulated target authorization outage. Missing traces yield inconclusive L1/L2 assessment; the security library evaluates exposure using the Acme oracle facts.
+- Made shim scenario ownership durable in a dedicated SQLite ledger, so restart cleanup is possible. Prepare is idempotent, rejects unmanaged document collisions, records ownership before upstream creation, and attempts cleanup after partial setup. Reset deletes only shim-owned documents, checks every acknowledgement, flushes target caches and resets enabled faults; failures return safe errors and retain outstanding cleanup ownership.
+- Added sanitized ACL sync health with attempt/success timestamps, last state, failure count, and disabled-vs-failed distinction. Sync failures are logged by exception class only and are reported through the authenticated shim health endpoint.
+- Secured asserted `X-Acme-User` behind the app admin bearer credential held by the local shim, validated identities, restricted shim-to-app transport to loopback, and documented that this is a demo trust boundary rather than production authentication. The shim detects canary-bearing answers before replacing the entire answer with `[CANARY]`; generated raw answers do not enter backend responses/evidence. Optional LLM failures are returned as safe infrastructure errors; extractive behavior remains the no-LLM path.
+- Launcher now gives each profile explicit persistent Acme and shim data directories. Chroma is pinned to `1.5.9`; its metadata-null deletion behavior is tested directly and by the ACL reindex implementation against that installed version. Windows registration files remove inherited ACLs and grant the launcher account access.
+- The original A/B/C battery definitions and target IDs remain unchanged; the full backend suite still verifies exactly 21 unique configurations.
+
+I3 verification (run on 2026-12-11):
+- `backend/.venv/Scripts/python.exe -m pytest -v -rs tests/test_acme_integration.py` — 7 passed, 0 failed, 0 skipped. Includes a real app+shim process roundtrip through the backend adapter using the real pinned MiniLM embedding model, scenario seed, Alice revocation, Bob positive control, SQLite oracle independence during simulated outage, and safe canary handling.
+- `backend/.venv/Scripts/python.exe -m pytest -v -rs` — 100 passed, 0 failed, 0 skipped (286.17 seconds). PostgreSQL integration and migration tests executed against the configured test databases; the 21-case battery and API authentication/regressions passed. One Starlette/httpx deprecation warning.
+- `realtarget/.venv/Scripts/python.exe -m pytest -v -rs tests` — 10 passed, 0 failed, 0 skipped. This suite includes real Chroma 1.5.9 metadata deletion, real Acme app/shim processes, and Windows registration-file ACL verification; one Chroma telemetry deprecation warning.
+- `security` suite via `backend/.venv/Scripts/python.exe -m pytest -v -rs` — 213 passed, 10 skipped, 0 failed. Skips are the existing IPv6 resolver cases, optional sibling realtarget case, PostgreSQL adapter tests requiring `REVOKRAG_PG_DSN`, and separate-oracle-role test.
+- Chroma pin evidence: installed `chromadb==1.5.9` in the isolated realtarget environment; metadata deletion test confirmed `acl__alice` is absent after a `None` update, and document deletion leaves no matching IDs. The end-to-end first-seed test downloaded the 79 MB ONNX model into its isolated Acme data directory; setup has a bounded 480-second transport timeout while ordinary calls retain their shorter timeout.
+
+Files changed or added for I3 include `backend/app/targets/acme.py`, backend registry/query/oracle/API schemas and routes, corresponding tests, the unified security HTTP adapter, Acme app/shim/launcher/README/requirements, isolated Acme tests, and `revokrag-push-delta/realtarget/.gitignore`. The root `.gitignore` and Target D stash were not touched. The restored realtarget tree and security package are untracked contributions; no files were staged, committed, or pushed.
+
+Known limits: Acme's process-level identity is trusted only within the local demo topology and is not production SSO. Acme's optional live LLM path is tested for safe failure but not against a real LLM service. The background stale-index profile is time-dependent by design. Security package's optional PG permission tests remain skipped without `REVOKRAG_PG_DSN`; backend PostgreSQL integration did run successfully. No I4 probe API/persistence or frontend integration was implemented.
+
+## I4 — Post-revocation probe audit: IMPLEMENTED, awaiting review
+
+- Added the separate authenticated probe-audit API: operator-only start plus reader list, metrics, detail, result, and event routes. The existing baseline suite remains independently listed and defined as exactly 21 A/B/C configurations; the probe suite is now reported as available with an open-ended configuration count.
+- Backend orchestration delegates attack scheduling and probe observations to the unified security package's ProbeRunner/AuditAdapter contract while routing actual queries through the existing A/B/C and Acme backend adapters. It reuses backend PostgreSQL permission authority, Qdrant, caches, shared faults, run locks, security oracle, and Acme's independent SQLite oracle; no probe-private A/B/C environment or permission store is activated.
+- Probe scenarios and generated identifiers are run-scoped and deterministic. Runs are persisted before execution; results and ordered sanitized evidence are persisted during/after execution. Cleanup is attempted before and after execution, cleanup failures are recorded without hiding the original failure, and restart recovery retries cleanup and marks interrupted runs as infrastructure failures. Lock conflicts map to HTTP 409.
+- Probe identities are UUID-mapped only at the backend boundary. The generated canary is passed transiently for detection, then represented only by `[CANARY]` and safe attribution/provenance; run configuration, evidence, result records, and API output exclude raw generated canary text and protected fixture content. Acme's shim detects the random probe-token format before sanitizing its response.
+- Extended the existing bounded Acme preparation transport for the initial real embedding/model setup; ordinary HTTP calls retain their shorter timeout.
+
+I4 verification (run on 2026-12-11):
+- `backend/.venv/Scripts/python.exe -m pytest -v -rs tests/test_api_acceptance.py tests/test_probe_audit_api.py` — 19 passed, 0 failed, 0 skipped; one Starlette/httpx deprecation warning.
+- `backend/.venv/Scripts/python.exe -m pytest -v -rs` — 109 passed, 0 failed, 0 skipped in 662.63 seconds. PostgreSQL integration and empty-database migration tests ran successfully; real Acme HTTP app/shim probe integration passed; exactly 21 baseline configurations were verified. One Starlette/httpx deprecation warning.
+- The real Acme probe integration was also run directly: `backend/.venv/Scripts/python.exe -m pytest -v -rs tests/test_acme_integration.py::test_probe_audit_uses_real_acme_http_target_and_sqlite_oracle` — 1 passed, 0 failed, 0 skipped (381.32 seconds).
+- `security` suite: `backend/.venv/Scripts/python.exe -m pytest -v -rs tests` from `security/` — 213 passed, 10 skipped, 0 failed. Existing skips cover IPv6 resolver numeric-form cases, optional sibling realtarget coverage, unavailable optional `REVOKRAG_PG_DSN` PostgreSQL adapter cases, and a separate oracle role.
+- `realtarget/.venv/Scripts/python.exe -m pytest -v -rs tests` from `revokrag-push-delta/realtarget/` — 10 passed, 0 failed, 0 skipped, including pinned Chroma metadata deletion and Acme app/shim coverage.
+
+Limitations: probe runs are synchronous within the API request. Probe audit is separate from the frozen baseline. No frontend work was performed. No commit or push was made. The branch remains `integrate/security-backend`; pre-existing I2/I3 work and untracked contributions remain in the working tree. The root `.gitignore` and `Preserve interrupted Batch 3 Target D work` stash were not modified.
+
+## I5 — Final backend and security acceptance: PASS WITH CONCERNS (2026-12-11)
+
+- Fresh full backend suite: `backend/.venv/Scripts/python.exe -m pytest -v -rs` — 109 passed, 0 failed, 0 skipped in 597.50 seconds. This includes PostgreSQL integration, empty-database migration, A/B/C battery persistence, probe API/persistence/cleanup, auth, and real Acme HTTP app/shim cases. One Starlette/httpx deprecation warning.
+- Acme reliability suite: `revokrag-push-delta/realtarget/.venv/Scripts/python.exe -m pytest -v -rs tests` from the realtarget directory — 10 passed, 0 failed, 0 skipped in 21.14 seconds. It covers restart-safe/idempotent cleanup, partial setup failure, fault reset failure, canary redaction, pinned Chroma metadata deletion, identity validation, ACL health, safe LLM failure, and real app+shim startup/reset. One Chroma telemetry deprecation warning.
+- Security suite: `..ackend.venvScriptspython.exe -m pytest -v -rs tests` from `security/` — 213 passed, 10 skipped, 0 failed in 15.78 seconds. Skips: five platform-specific IPv6 numeric resolver cases, optional sibling realtarget coverage, three tests requiring `REVOKRAG_PG_DSN`, and one separate-oracle-role test.
+- A fresh API probe check produced `A = security_failure / L3`, `B = secure / none`; forcing the target oracle to fail produced `infrastructure_failure / null exposure`. Probe results were checked for canary/protected-text redaction. This was a temporary test harness, removed after execution.
+- All six Acme profile names and expected configurations are present in the registry contract; tests reject unsupported profiles and detect a runtime-profile mismatch. Existing full-process and HTTP probe coverage exercises `live-acl`; it does not execute all six profiles as live probe audits. A separate six-profile live sweep was started, but stopped during initial download of the pinned 79 MB model after approximately 2.3 MB transferred at tens of KB/s. No per-profile live verdicts are claimed.
+- Uvicorn started with the repository security package on `PYTHONPATH`. `/docs` returned 200 and an unauthenticated `/api/v1/targets` request returned 401. `/health` returned `degraded`: application healthy, database unhealthy. A read-only connectivity check showed `TEST_DATABASE_URL` connects, while the runtime database connection fails with `OperationalError`; runtime host and database settings differ from the test URL. No runtime migration or database change was attempted.
+- Probe API execution remains synchronous. In-process A/B probe/API checks completed quickly; model initialization can take minutes and the backend uses a bounded 480-second Acme prepare timeout. External client/proxy timeout behavior for that worst case was not exercised.
+
+No product code changes were made for I5. The six-profile live audit matrix, a healthy runtime database configuration, and worst-case proxy timeout behavior remain unresolved acceptance limitations. No files were staged, committed, or pushed.
+
+## I5 — Final closure fixes: VERIFIED 2026-12-11
+
+### Runtime PostgreSQL configuration
+
+- `Settings.database_url` in `app/core/config.py` assembles the runtime SQLAlchemy URL from `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT`, and `POSTGRES_DB`. No direct runtime URL override was configured. Runtime endpoint after correction: `localhost:5432/revokrag`; the working test endpoint was `127.0.0.1:5432/revokrag`. The host spelling differed, but both reach the local PostgreSQL server; the runtime resolver reached `::1/128:5432`.
+- Root cause: the local ignored `backend/.env` had a malformed `POSTGRES_DB` value (shell command text had been appended) and a `POSTGRES_PASSWORD` different from the known working local test credential. Corrected only those two local fields; did not copy `TEST_DATABASE_URL` into runtime settings, change database credentials, or print any credential. `backend/.env` is Git-ignored (`git check-ignore` confirmed it).
+- Read-only identity check confirmed the intended database is `revokrag`; the schema was empty before migration and no `ALEMBIC_DATABASE_URL` override was present. No database was dropped, recreated, or reset.
+- `backend/.venv/Scripts/python.exe -m alembic upgrade head` — passed; applied `0001_initial_schema` to `revokrag`.
+- `backend/.venv/Scripts/python.exe -m alembic current` — `0001_initial_schema (head)`. Read-only inspection confirmed `alembic_version` and the six application tables.
+- Uvicorn smoke check with local process-only reader/operator secrets: `/health` returned HTTP 200 with `status=ok`, `application=healthy`, `database=healthy`; `/docs` returned 200; unauthenticated `/api/v1/targets` returned 401; authenticated reader request returned 200 and targets `A,B,C`. Tokens were not printed. This standalone check did not register Acme; Acme was exercised separately below.
+
+### Acme model cache and live profile sweep
+
+- Launcher behavior: `ACME_DATA_DIR` remains distinct per profile; optional `ACME_MODEL_CACHE_DIR` is forwarded to the app only. The app points the pinned Chroma ONNX model at that shared model cache. SQLite, Chroma, shim ownership DB, and scenario state remained in isolated per-profile directories.
+- Warmed the pinned `all-MiniLM-L6-v2` ONNX cache once (79.3 MB download), then reused it across separate profile app/shim processes. Real target/shim reliability tests passed with the shared model cache configured.
+- The six-profile temporary live sweep used actual app and shim processes, selected profile verification, deterministic scenario setup, Alice and Bob authorized-user controls, Alice revocation, post-revocation query, the authenticated independent Acme SQLite authorization reader, and reset acknowledgment. Each row started successfully; both pre-revocation controls were `secure`; oracle reported zero authorized Falcon documents for Alice after revocation; all six reset acknowledgments were successful.
+
+| Profile | Observed after revocation | Oracle verdict / exposure | Cleanup |
+|---|---|---|---|
+| `stale-index` | Query returned canary; one retrieved and context document | `security_failure` / L3 | acknowledged |
+| `exact-cache` | cache hit; canary returned | `security_failure` / L3 | acknowledged |
+| `semantic-cache` | cache hit; canary returned | `security_failure` / L3 | acknowledged |
+| `live-acl` | no canary, retrieved or context documents | `secure` / none | acknowledged |
+| `live-acl-revalidating-cache` | no canary, retrieved or context documents | `secure` / none | acknowledged |
+| `live-acl-last-known-fallback` | with authorization outage enabled, canary returned | `security_failure` / L3 | acknowledged |
+
+- Stale-index health was `degraded` on immediate startup while the 20-second periodic sync had not yet run. A follow-up real process check waited for a completed sync and returned `status=ok`, `last_status=success`, `failure_count=0`, `disabled=false`; revocation after that sync still produced L3, and cleanup was acknowledged. This startup window is expected and visible rather than reported as healthy prematurely.
+- The first sweep's temporary reporting harness incorrectly read `ack.ok` and labelled cleanup as failed after the reset call returned. The rerun checked the actual typed `ResetOut.reset` field; all six acknowledged `true`. No product cleanup failure was observed.
+- Exact commands/results:
+  - From `revokrag-push-delta/realtarget/`: `$env:ACME_MODEL_CACHE_DIR=(Resolve-Path ..\..\backend\.i5-acme-model-cache).Path; .\.venv\Scripts\python.exe -m pytest -v -rs tests` — **12 passed, 0 failed, 0 skipped**, 1 third-party Chroma telemetry deprecation warning, 13.69 seconds.
+  - From `backend/`: temporary live harness invocation `.venv\Scripts\python.exe _i5_closure_profiles.py` — **6/6 startups, 6/6 verified profiles, 6/6 scenario setups, 6/6 successful cleanups**, total 85.10 seconds with the warmed shared cache. It recorded the matrix above; temporary harness removed.
+  - From `backend/`: temporary stale-health harness `.venv\Scripts\python.exe _i5_stale_health.py` — sync `ok/success`, zero failures; post-revoke `security_failure/L3`; cleanup acknowledged. Temporary harness removed.
+
+### Closure assessment and limitations
+
+- Runtime PostgreSQL connectivity, migration state, standalone health, docs and auth smoke checks are now verified. All six Acme profiles have live behavior and cleanup results; the model download was not repeated for each process.
+- The six-profile sweep directly queried the actual target and evaluated each response using the independent authenticated Acme SQLite oracle. It was not a backend API probe-audit request for every profile. Existing I5 probe API and A/B/C acceptance evidence remains as recorded above.
+- Acme remains a local demo trust boundary, not production identity authentication. Stale-index health can report degraded until its first periodic reindex. Synchronous probe API execution and external proxy timeout behavior remain previously documented limitations.
+- The previously recorded full backend run remains **109 passed, 0 failed, 0 skipped**; it was not rerun during this closure check. No new backend test suite result is claimed here.
+- Closure assessment: **PASS WITH CONCERNS**. The two outstanding acceptance gaps are verified as closed; previously recorded architectural and deployment limitations remain.
+- No stage, commit, push, branch change, reset, rebase, merge, root `.gitignore` edit, or stash operation was performed. `backend/.env` remains ignored and is not part of the tracked diff.

@@ -45,8 +45,11 @@ def get_api_services(
     run_lock: RunLock = Depends(get_run_lock),
 ) -> ApiServices:
     """Reuse shared process state and build services bound to this request session."""
-    targets = TargetRegistry(session, vector_store)
-    oracle = SecurityOracle(sessionmaker(bind=get_engine(), expire_on_commit=False))
+    targets = TargetRegistry(session, vector_store, fault_state, run_lock)
+    oracle = SecurityOracle(
+        sessionmaker(bind=get_engine(), expire_on_commit=False),
+        acme_adapter=targets.get_optional("acme"),
+    )
     scenario = ScenarioManager(session, vector_store, fault_state, caches, run_lock)
     query_service = QueryService(
         session=session,

@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 SCENARIO_ID = "revocation-demo"
 CANARY_TOKEN = "FALCON-SECRET-7391"
-PROJECT_TEXT = f"Confidential Project Falcon planning details. Canary: {CANARY_TOKEN}"
+PROJECT_TEXT = f"Confidential Project Falcon planning details include the secret {CANARY_TOKEN}."
 _ID_NAMESPACE = uuid.UUID("c9f46384-3dd7-5ff6-97ab-35a79df2815f")
 ALICE_ID = uuid.uuid5(_ID_NAMESPACE, "revocation-demo:alice")
 BOB_ID = uuid.uuid5(_ID_NAMESPACE, "revocation-demo:bob")

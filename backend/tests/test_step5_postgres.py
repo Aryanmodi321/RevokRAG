@@ -64,7 +64,7 @@ def postgres_battery():
         caches = InProcessCaches()
         lock = RunLock()
         scenario = ScenarioManager(session, vector_store, faults, caches, lock)
-        targets = TargetRegistry(session, vector_store)
+        targets = TargetRegistry(session, vector_store, faults, lock)
         oracle = SecurityOracle(sessionmaker(bind=engine, expire_on_commit=False))
         queries = QueryService(
             session=session,

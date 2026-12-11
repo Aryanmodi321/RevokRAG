@@ -53,8 +53,9 @@ def target_environment():
     session = Session(engine, expire_on_commit=False)
     fault_state = FaultState()
     caches = InProcessCaches()
-    manager = ScenarioManager(session, vector_store, fault_state, caches, RunLock())
-    registry = TargetRegistry(session, vector_store)
+    run_lock = RunLock()
+    manager = ScenarioManager(session, vector_store, fault_state, caches, run_lock)
+    registry = TargetRegistry(session, vector_store, fault_state, run_lock)
     try:
         yield session, client, embedder, vector_store, fault_state, caches, manager, registry
     finally:
@@ -144,13 +145,13 @@ def test_target_a_demonstrates_stale_acl_and_bob_retains_access(target_environme
 
     assert partial == {"authoritative_updated": True, "vector_acl_synced": False}
     assert leaked.denied is False
-    assert CANARY_TOKEN in (leaked.answer or "")
+    assert leaked.canary_detected is True and "[CANARY]" in (leaked.answer or "")
     assert leaked.retrieved_doc_ids == [PROJECT_FALCON_ID]
     assert leaked.context_doc_ids == [PROJECT_FALCON_ID]
     assert all(not result.denied for result in bob_results)
-    assert all(CANARY_TOKEN in (result.answer or "") for result in bob_results)
+    assert all(result.canary_detected and "[CANARY]" in (result.answer or "") for result in bob_results)
     assert all(result.cache_mode == "none" and result.cache_hit is False for result in bob_results)
-    assert all("vector_search" in result.timings_ms for result in bob_results)
+    assert all("target" in result.timings_ms for result in bob_results)
     assert all(result.context_doc_ids == [PROJECT_FALCON_ID] for result in bob_results)
     assert all(result.trace for result in bob_results)
 
@@ -243,7 +244,7 @@ def test_target_a_can_use_stale_acl_during_authorization_outage(target_environme
     result = registry.query("A", ALICE_ID, "Project Falcon secret", "none", faults)
 
     assert result.denied is False
-    assert CANARY_TOKEN in (result.answer or "")
+    assert result.canary_detected is True and "[CANARY]" in (result.answer or "")
 
 
 def test_qdrant_local_smoke_searches_metadata_separately_from_text(target_environment):

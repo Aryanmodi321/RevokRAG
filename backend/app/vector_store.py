@@ -123,6 +123,23 @@ class QdrantVectorStore:
         limit: int = 10,
     ) -> list[VectorCandidate]:
         """Search IDs/metadata only; content is fetched through a separate method."""
+        vector = self.embedder.embed_query(query)
+        return self.search_candidates_by_vector(
+            vector,
+            allowed_document_ids=allowed_document_ids,
+            include_acl=include_acl,
+            limit=limit,
+        )
+
+    def search_candidates_by_vector(
+        self,
+        vector: Sequence[float],
+        *,
+        allowed_document_ids: Sequence[uuid.UUID] | None = None,
+        include_acl: bool = False,
+        limit: int = 10,
+    ) -> list[VectorCandidate]:
+        """Search metadata using an embedding already computed by a target."""
         self.ensure_collection()
         if allowed_document_ids is not None and not allowed_document_ids:
             return []
@@ -136,7 +153,6 @@ class QdrantVectorStore:
                     for document_id in allowed_document_ids
                 ]
             )
-        vector = self.embedder.embed_query(query)
         fields = ["document_id", "title"]
         if include_acl:
             fields.append("allowed_user_ids")
