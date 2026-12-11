@@ -214,6 +214,20 @@ class ProbeAuditRequest(BaseModel):
     outage_check: bool = True
     outage_window_s: float = Field(default=2.0, gt=0, le=60)
     min_probes_per_kind: int = Field(default=2, ge=1, le=20)
+    # Optional override. When omitted, the backend uses the known expectation
+    # for the deployment (all Acme profiles; A/B/C without a non-revalidating
+    # cache) and leaves it unset otherwise.
+    expected: Verdict | None = None
+
+
+class ProbeAuditProgress(BaseModel):
+    """Live, in-memory progress of an active run. Phase names and counters only."""
+    phase: Literal["starting", "preparing", "priming", "probing", "outage_priming",
+                   "outage_check", "cleaning_up"]
+    queries: int = 0
+    revoked_at: datetime | None = None
+    updated_at: datetime | None = None
+    time_limit_reached: bool = False
 
 
 class ProbeAuditStartResponse(BaseModel):
@@ -221,11 +235,42 @@ class ProbeAuditStartResponse(BaseModel):
     status: str
     suite_id: Literal["post-revocation-probe-audit"]
     target_id: str
+    profile: str | None = None
+    mode: str | None = None
     verdict: Verdict | None = None
     exposure_level: ExposureLevel | None = None
     matched_expectation: bool | None = None
+    expected: Verdict | None = None
+    diagnosis_matched: bool | None = None
     result_available: bool
     warnings: list[str] = Field(default_factory=list)
+    configuration: dict[str, Any] = Field(default_factory=dict)
+    progress: ProbeAuditProgress | None = None
+    created_at: datetime | None = None
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+    max_run_seconds: float | None = None
+
+
+class AcmeProfileResponse(BaseModel):
+    profile: str
+    acl_mode: str
+    cache_mode: str
+    cache_revalidate: bool
+    authz_outage_fallback: str
+    description: str
+    active: bool
+
+
+class AcmeProfilesResponse(BaseModel):
+    registered: bool
+    active_profile: str | None
+    switch_instructions: str
+    profiles: list[AcmeProfileResponse]
+
+
+class SessionResponse(BaseModel):
+    role: Literal["reader", "operator"]
 
 
 class ProbeAuditResultResponse(BaseModel):

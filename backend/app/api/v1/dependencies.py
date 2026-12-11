@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.cache import InProcessCaches, get_in_process_caches
 from app.core.faults import FaultState, get_fault_state
 from app.core.run_lock import RunLock, get_run_lock
-from app.db.session import get_db, get_engine
+from app.db.session import get_db, get_oracle_engine
 from app.experiment_runner import ExperimentRunner
 from app.query_service import QueryService
 from app.scenarios import ScenarioManager
@@ -47,7 +47,7 @@ def get_api_services(
     """Reuse shared process state and build services bound to this request session."""
     targets = TargetRegistry(session, vector_store, fault_state, run_lock)
     oracle = SecurityOracle(
-        sessionmaker(bind=get_engine(), expire_on_commit=False),
+        sessionmaker(bind=get_oracle_engine(), expire_on_commit=False),
         acme_adapter=targets.get_optional("acme"),
     )
     scenario = ScenarioManager(session, vector_store, fault_state, caches, run_lock)

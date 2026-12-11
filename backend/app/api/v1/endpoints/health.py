@@ -6,7 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.db.session import get_db
+from app.db.session import get_db, oracle_role_separated
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["health"])
@@ -29,5 +29,8 @@ def health(db: Session = Depends(get_db)) -> JSONResponse:
         content={
             "status": "ok" if ok else "degraded",
             "components": {"application": "healthy", "database": database},
+            # Whether the independent oracle reads ground truth through its own
+            # read-only login ("separate") or the application login ("shared").
+            "oracle_login": "separate" if oracle_role_separated() else "shared",
         },
     )

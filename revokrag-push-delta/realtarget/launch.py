@@ -80,8 +80,9 @@ def start_stack(profile: str, app_port: int, shim_port: int, *, traces: bool = F
         app_env["ACME_MODEL_CACHE_DIR"] = str(Path(shared_model_cache).resolve())
     shim_env = {**base, "ACME_URL": f"http://127.0.0.1:{app_port}", "ACME_ADMIN_TOKEN": admin,
                 "SHIM_TOKEN": shim_tok, "SHIM_DATA_DIR": str(shim_data)}
-    target_python = HERE / ".venv" / "Scripts" / "python.exe"
-    python = str(target_python) if target_python.exists() else sys.executable
+    # Prefer the target's own virtual environment (Windows or POSIX layout).
+    candidates = (HERE / ".venv" / "Scripts" / "python.exe", HERE / ".venv" / "bin" / "python")
+    python = next((str(c) for c in candidates if c.exists()), sys.executable)
     uv = [python, "-m", "uvicorn", "--host", "127.0.0.1", "--log-level", "warning"]
     out = subprocess.DEVNULL if quiet else None
     procs = [subprocess.Popen(uv + ["acme_rag.app:app", "--port", str(app_port)], cwd=HERE, env=app_env,

@@ -81,7 +81,12 @@ def _authenticate(credentials: HTTPAuthorizationCredentials | None) -> ApiPrinci
 def require_reader(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
 ) -> ApiPrincipal:
-    """Accept either configured role for read-only and query endpoints."""
+    """Accept either configured role for read-only endpoints.
+
+    Target queries are operator-only: they can fill or replay target caches and
+    take the shared operation lock, so they change state like grant, revoke,
+    reset and fault injection do.
+    """
     return _authenticate(credentials)
 
 
